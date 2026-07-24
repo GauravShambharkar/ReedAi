@@ -17,7 +17,8 @@ coverage
 
 # Turbo
 .turbo
-
+.agents
+.ignore
 # Vercel
 .vercel
 
