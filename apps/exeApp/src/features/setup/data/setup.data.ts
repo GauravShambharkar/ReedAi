@@ -1,0 +1,85 @@
+import { DEFAULT_HISTORY_LIMIT } from "../../history/data/history.data";
+import {
+  KOKORO_MODEL_TOTAL_BYTES,
+  KOKORO_REPO_TAG,
+  TTS_DEFAULT_VOICE,
+} from "../../../shared/ttsProtocol";
+import type {
+  BadgePosition,
+  ModelStatus,
+  SetupSettings,
+  StartupMode,
+  TimerDisplayMode,
+} from "../types/setup.type";
+
+export const KOKORO_DEFAULT_VOICE = TTS_DEFAULT_VOICE;
+export const KOKORO_RUNTIME_LABEL = `Kokoro-FastAPI ${KOKORO_REPO_TAG}`;
+export const KOKORO_RUNTIME_DTYPE = "PyTorch CPU · 24 kHz";
+
+export const DEFAULT_SETUP_SETTINGS: SetupSettings = {
+  shortcut: null,
+  timerDisplay: "elapsed",
+  badgePosition: "topCenter",
+  voice: KOKORO_DEFAULT_VOICE,
+  historyLimit: DEFAULT_HISTORY_LIMIT,
+  kokoroPath: null,
+  startupMode: "manual",
+};
+
+export const DEFAULT_MODEL_STATUS: ModelStatus = {
+  state: "notDownloaded",
+  stage: null,
+  stageLabel: "",
+  progress: 0,
+  error: null,
+  modelId: KOKORO_RUNTIME_LABEL,
+  dtype: KOKORO_RUNTIME_DTYPE,
+  modelPath: "",
+  installPath: "",
+  downloadedBytes: 0,
+  totalBytes: KOKORO_MODEL_TOTAL_BYTES,
+};
+
+export const SETUP_IPC_CHANNEL = {
+  getSettings: "setup:getSettings",
+  updatePreferences: "setup:updatePreferences",
+  settingsChanged: "setup:settingsChanged",
+  beginShortcutCapture: "setup:beginShortcutCapture",
+  cancelShortcutCapture: "setup:cancelShortcutCapture",
+  setShortcut: "setup:setShortcut",
+  clearShortcut: "setup:clearShortcut",
+  getModelStatus: "model:getStatus",
+  startModelDownload: "model:download",
+  cancelModelDownload: "model:cancel",
+  modelStatus: "model:status",
+  openModelFolder: "model:openFolder",
+  chooseKokoroPath: "model:choosePath",
+  getVoices: "kokoro:getVoices",
+  previewVoice: "kokoro:previewVoice",
+} as const;
+
+export const TIMER_DISPLAY_OPTIONS: ReadonlyArray<{
+  value: TimerDisplayMode;
+  label: string;
+}> = [
+  { value: "elapsed", label: "Elapsed" },
+  { value: "elapsedTotal", label: "Elapsed / total" },
+];
+
+export const BADGE_POSITION_OPTIONS: ReadonlyArray<{
+  value: BadgePosition;
+  label: string;
+}> = [
+  { value: "topCenter", label: "Top center" },
+  { value: "bottomCenter", label: "Bottom center" },
+];
+
+export const STARTUP_MODE_OPTIONS: ReadonlyArray<{
+  value: StartupMode;
+  label: string;
+}> = [
+  { value: "autoStart", label: "Auto start" },
+  { value: "manual", label: "Manual" },
+];
+
+export const MIN_MUTATION_SPINNER_MS = 1_500;

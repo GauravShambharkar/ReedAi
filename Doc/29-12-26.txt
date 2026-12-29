@@ -1,0 +1,25 @@
+Date: 29-12-26
+Session: UI polish, audio playback fix, voice preview guard, and user-selectable Kokoro install path with migration
+
+Frontend Changes
+- Updated WaveformScrubber (apps/exeApp/src/features/player/components/waveformScrubber/WaveformScrubber.tsx): set container padding to p-[2px] and shape to rounded-full.
+- Updated VoiceSetting & useVoices (apps/exeApp/src/features/setup/components/voiceSetting/VoiceSetting.tsx, useVoices.hook.ts): disabled the voice preview button whenever modelStatus.state !== "ready" (with tooltip "Start Kokoro engine to preview").
+- Updated ModelSetting & useModelSetting (apps/exeApp/src/features/setup/components/modelSetting/ModelSetting.tsx, useModelSetting.hook.ts): added "Change" folder button next to the Kokoro install path to pick any drive/folder and migrate existing Kokoro files.
+- Improved popup audio playback in usePopupAudio.hook.ts: replaced HTMLAudioElement + Blob URL + createMediaElementSource with Web Audio API (AudioContext.decodeAudioData + AudioBufferSourceNode + GainNode + AnalyserNode) and safe Uint8Array/buffer conversion so voice previews and TTS playback work reliably without MediaElement state/header errors.
+- Added StartupModeSetting (apps/exeApp/src/features/setup/components/startupModeSetting/StartupModeSetting.tsx) with "Auto start" / "Manual" options in SetupPanel.
+
+- Updated ControlDock, PopupWindow, player.store, usePlayerController, and useWaveformScrubber:
+  - Replaced the mute/unmute button with a Close (X) button (always enabled) and removed auto-hide timers so the floating badge stays visible until closed via X or Esc.
+  - Reversed waveform scrubbing direction (1 - ratio) so dragging right seeks backward and dragging left seeks forward.
+  - Added smooth opacity + translateY + scale enter/exit transitions on the floating badge.
+
+Main Process / Services Changes
+- Added startupMode ("autoStart" | "manual", default "manual") to SetupSettings and applyStartupMode (app.setLoginItemSettings with --hidden) in settings.service.ts, ipc.service.ts, and index.ts so auto-started launches open quietly in the system tray.
+- Added normalizeWavHeader in apps/exeApp/src/shared/audio.util.ts and applied it in kokoro.service.ts (synthesizeSpeech) so streaming WAV headers with 0 or 0xFFFFFFFF RIFF/data sizes are normalized for Chromium HTMLAudioElement playback.
+- Added kokoroPath: string | null to SetupSettings (setup.type.ts, setup.data.ts, settings.service.ts) and chooseKokoroPath IPC bridge (preload.ts, ipc.service.ts).
+- Updated resolveKokoroRoot in kokoro.service.ts: uses REEDAI_KOKORO_DIR override -> user-configured settings.kokoroPath -> existing legacy install beside app/exe if present -> %LOCALAPPDATA%/ReedAi/kokoro (outside the code repo).
+- Added setKokoroInstallPath in kokoro.service.ts: stops the running Kokoro-FastAPI server, copies existing Kokoro files across drives/folders, cleans up the previous folder, saves settings.kokoroPath, and restarts uvicorn from <newRoot>/Kokoro-FastAPI.
+
+Verification
+- Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
+- Confirmed Kokoro-FastAPI runs locally without Docker via <kokoroRoot>\.venv\Scripts\python.exe -m uvicorn api.src.main:app --host 127.0.0.1 --port 8880 (cwd: <kokoroRoot>\Kokoro-FastAPI).

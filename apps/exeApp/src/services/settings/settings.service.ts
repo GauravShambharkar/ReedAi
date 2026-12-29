@@ -1,0 +1,115 @@
+import { app } from "electron";
+import fs from "node:fs";
+import path from "node:path";
+import { DEFAULT_SETUP_SETTINGS } from "../../features/setup/data/setup.data";
+import type {
+  BadgePosition,
+  SetupPreferencePatch,
+  SetupSettings,
+  StartupMode,
+  TimerDisplayMode,
+} from "../../features/setup/types/setup.type";
+import { normalizeHistoryLimit } from "../../features/history/data/history.data";
+import { isSupportedVoice, TTS_DEFAULT_VOICE } from "../../shared/ttsProtocol";
+
+let settings: SetupSettings | null = null;
+
+const getSettingsFilePath = (): string =>
+  path.join(app.getPath("userData"), "settings.json");
+
+const sanitizeSettings = (raw: unknown): SetupSettings => {
+  const input =
+    typeof raw === "object" && raw !== null
+      ? (raw as Record<string, unknown>)
+      : {};
+
+  const shortcut =
+    typeof input.shortcut === "string" && input.shortcut.trim().length > 0
+      ? input.shortcut.trim()
+      : null;
+
+  const timerDisplay: TimerDisplayMode =
+    input.timerDisplay === "elapsedTotal" ? "elapsedTotal" : "elapsed";
+
+  const badgePosition: BadgePosition =
+    input.badgePosition === "bottomCenter" ? "bottomCenter" : "topCenter";
+
+  const voice = isSupportedVoice(input.voice)
+    ? input.voice
+    : TTS_DEFAULT_VOICE;
+
+  const historyLimit = normalizeHistoryLimit(input.historyLimit);
+
+  const kokoroPath =
+    typeof input.kokoroPath === "string" && input.kokoroPath.trim().length > 0
+      ? path.resolve(input.kokoroPath.trim())
+      : null;
+
+  const startupMode: StartupMode =
+    input.startupMode === "autoStart" ? "autoStart" : "manual";
+
+  return {
+    shortcut,
+    timerDisplay,
+    badgePosition,
+    voice,
+    historyLimit,
+    kokoroPath,
+    startupMode,
+  };
+};
+
+export const applyStartupMode = (mode: StartupMode): void => {
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: mode === "autoStart",
+      args: mode === "autoStart" ? ["--hidden"] : [],
+    });
+  } catch (error) {
+    console.warn(
+      "[settings] Could not update login item settings:",
+      error instanceof Error ? error.message : error
+    );
+  }
+};
+
+const persistSettings = (next: SetupSettings): void => {
+  const filePath = getSettingsFilePath();
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const tempPath = `${filePath}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(next, null, 2), "utf8");
+  fs.renameSync(tempPath, filePath);
+};
+
+export const loadSettings = (): SetupSettings => {
+  if (settings) return settings;
+
+  try {
+    const raw = fs.readFileSync(getSettingsFilePath(), "utf8");
+    settings = sanitizeSettings(JSON.parse(raw));
+  } catch {
+    settings = { ...DEFAULT_SETUP_SETTINGS };
+  }
+
+  return settings;
+};
+
+export const getSettings = (): SetupSettings => settings ?? loadSettings();
+
+export const updateSettings = (
+  patch: Partial<SetupSettings>
+): SetupSettings => {
+  const merged: Record<string, unknown> = { ...getSettings() };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value !== undefined) merged[key] = value;
+  }
+
+  const next = sanitizeSettings(merged);
+  settings = next;
+  persistSettings(next);
+  return next;
+};
+
+export const updatePreferences = (
+  patch: SetupPreferencePatch
+): SetupSettings => updateSettings(patch);

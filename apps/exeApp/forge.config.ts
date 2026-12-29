@@ -7,17 +7,87 @@ import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-nati
 import { WebpackPlugin } from '@electron-forge/plugin-webpack';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { mainConfig } from './webpack.main.config';
 import { rendererConfig } from './webpack.renderer.config';
 
+const APP_ROOT = __dirname;
+const WORKSPACE_ROOT = path.resolve(APP_ROOT, '../..');
+const RUNTIME_STAGE_PARENT = path.join(APP_ROOT, '.forge-runtime');
+const RUNTIME_STAGE_DIR = path.join(RUNTIME_STAGE_PARENT, 'tts-runtime');
+
+const resolveInstalledPackageDir = (packageName: string): string => {
+  const candidates = [
+    path.join(WORKSPACE_ROOT, 'node_modules', packageName),
+    path.join(APP_ROOT, 'node_modules', packageName),
+  ];
+
+  const found = candidates.find((candidate) =>
+    fs.existsSync(path.join(candidate, 'package.json')),
+  );
+
+  if (!found) {
+    throw new Error(
+      `Packaging dependency "${packageName}" is missing. Run npm install at the repository root first.`,
+    );
+  }
+
+  return found;
+};
+
+const copyPackage = (packageName: string, destinationRoot: string): void => {
+  const source = resolveInstalledPackageDir(packageName);
+  const destination = path.join(destinationRoot, packageName);
+  fs.rmSync(destination, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  fs.cpSync(source, destination, { recursive: true });
+};
+
+/**
+ * Stages the native keyboard helper (libnut + its loader dependencies) into
+ * resources/tts-runtime/node_modules so the packaged main process can load it
+ * with createRequire outside app.asar. See src/services/runtime/runtime.util.ts.
+ */
+const stageKeyboardRuntime = (): string => {
+  fs.rmSync(RUNTIME_STAGE_DIR, { recursive: true, force: true });
+  fs.mkdirSync(RUNTIME_STAGE_DIR, { recursive: true });
+
+  const nodeModulesRoot = path.join(RUNTIME_STAGE_DIR, 'node_modules');
+  copyPackage('@nut-tree-fork/libnut-win32', nodeModulesRoot);
+  copyPackage('bindings', nodeModulesRoot);
+  copyPackage('file-uri-to-path', nodeModulesRoot);
+
+  fs.writeFileSync(
+    path.join(RUNTIME_STAGE_DIR, 'package.json'),
+    JSON.stringify({ name: 'reedai-tts-runtime', private: true }, null, 2),
+    'utf8',
+  );
+
+  return RUNTIME_STAGE_DIR;
+};
+
+const keyboardRuntimeResource = stageKeyboardRuntime();
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    name: 'ReedAi',
+    executableName: 'ReedAi',
+    icon: './public/reedAi.ico',
+    extraResource: [
+      './public/reedAi.png',
+      './public/reedAiTray.png',
+      './public/reedAi.ico',
+      keyboardRuntimeResource,
+    ],
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({
+      setupIcon: './public/reedAi.ico',
+    }),
     new MakerZIP({}, ['darwin']),
     new MakerRpm({}),
     new MakerDeb({}),
@@ -35,6 +105,14 @@ const config: ForgeConfig = {
             name: 'main_window',
             preload: {
               js: './src/preload.ts',
+            },
+          },
+          {
+            html: './src/popup.html',
+            js: './src/popup.tsx',
+            name: 'popup_window',
+            preload: {
+              js: './src/popupPreload.ts',
             },
           },
         ],

@@ -1,0 +1,91 @@
+Date: 27-12-26
+Session: PRD creation for ReadAloud desktop local TTS application
+
+Backend Changes
+- Added: .agents/prd/desktopTtsPrd.md
+  - PRD for ReadAloud desktop app: local Kokoro-82M TTS backend (apps/api, Express + kokoro-js + ONNX), shared contract package (packages/shared: endpoints.json, Zod validators, ApiResponse/ApiError, sanitizer, peaks util), IPC contract, HTTP API contract, model download/offline flow, history persistence with limit (0 = disabled + purge), popup/waveform spec, packaging plan, milestones, acceptance criteria, risks/open questions.
+  - No runtime backend code written yet; implementation plan only.
+
+Frontend Changes
+- Added: .agents/prd/desktopTtsPrd.md (desktop UI spec portion)
+  - Electron main-process services/repositories layout, popup window positioning/config, ElevenLabs UI waveform integration plan, main window tabs (onboarding/history/settings), tray behavior, Zustand/hook/component rules per skill pipelines.
+  - No runtime frontend code written yet; apps/web landing page explicitly out of scope.
+
+Issues Encountered & Resolved
+- Web search tool unavailable (HTTP 402 payment required); verified external facts directly via npm registry, Hugging Face API/model card, ElevenLabs CLI/UI GitHub repo, and Electron globalShortcut docs.
+- ElevenLabs UI registry endpoint returned HTTP 429; read component source from github.com/elevenlabs/ui instead (waveform.tsx is self-contained React + canvas, only requires React + cn helper).
+- Local TypeScript 4.5.4 in apps/exeApp flagged as incompatible with modern shared packages; documented upgrade to workspace TS 5.9.2 in M0.
+
+Future Todo items / Next Steps
+- Owner to provide popup UI reference (dimensions/colors/controls) and answer open questions in PRD §15.2.
+- Begin M0: scaffold packages/shared + apps/api + tooling cleanup, then M1 model download + local Kokoro synthesis.
+
+Session: Floating badge UI design + implementation (Shape reference, react-icons)
+Date: 27-12-26
+
+Frontend Changes
+- Installed react-icons@5.7.0, zustand@5.1.1, clsx, tailwind-merge in apps/exeApp; upgraded apps/exeApp TypeScript from ~4.5.4 to ~5.9.2.
+- Added popup renderer entry: src/popup.html, src/popup.tsx, src/popupPreload.ts; forge.config.ts expanded with popup_window entryPoint (popup_preload).
+- Added floating badge UI under src/features/player/: PopupWindow, TimerChip, ControlDock, WaveformButton, DockButton; hook usePlayerController; store player.store (no persist); types/data/utils.
+- Design implemented from Shape reference /reedAi/windowfloatingui.png (and local public/floatingui.png, floatingUi2.png): 20px top padding, 26px timer chip (14px font, 6px horizontal padding), red caret #c81e1e, 200x50 dark pill, 42x42 radial-gradient waveform button, 12px side icons via react-icons/tb (TbPlayerStopFilled, TbRewindBackward5, TbRewindForward5, TbVolume/TbVolumeOff).
+- Vendored ElevenLabs UI waveform.tsx (MIT) into src/features/player/components/waveform/waveform.tsx; import path changed to src/utils/cn.util.ts and 3 empty catch blocks annotated for ESLint. Used Waveform (7 bars, 28x24 canvas) as progress-clipped layers + ScrollingWaveform for synthesizing state.
+- Popup layout tokens: window 300x144 transparent with POPUP_LAYOUT.topPaddingPx = 20 (shadow room), pill 200x50; interactive states: playing/paused/done, timer remaining -> "Done", error tone chip.
+- Main window placeholder replaced with dark ReadAloud preview card + "Preview floating badge" button (react-icons TbSparkles/TbPlayerPlayFilled); preload exposes readAloudApp.previewPopup.
+
+Main Process Changes
+- Added src/services/window/window.service.ts: lazily created transparent frameless always-on-top popup (skipTaskbar, showInactive, screen-saver level, all workspaces, close -> hide), top-center positioning, snapshot broadcast, hide/destroy lifecycle.
+- Added src/utils/display/popupPosition.util.ts: workArea.x + (workArea.width - 300)/2, y = workArea.y; renderer adds 20px padding.
+- Added src/services/ipc/ipc.service.ts: popup:getSnapshot, popup:command (togglePlay/seek/mute/ended/stop/openApp), app:previewPopup, display event repositioning; 40s demo peaks generator for dev preview.
+- Updated src/index.ts: sandboxed preload, no auto DevTools unless READALOUD_DEVTOOLS=1, popup cleanup on main close/quit, dev auto-preview popup (packaged builds stay hidden until real TTS wired).
+
+Issues Encountered & Resolved
+- npm workspace name is exeapp (lowercase), not exeApp; react-icons install initially failed with wrong workspace name.
+- Shape workspace /reedAi contained single reference image windowfloatingui.png; local apps/exeApp/public also had floatingui.png/floatingUi2.png references (left untouched, untracked pre-existing user files).
+- ElevenLabs registry again returned HTTP 429; vendored waveform.tsx from raw GitHub source instead of CLI/shadcn init.
+- GDI desktop screenshot did not show the always-on-top transparent popup over maximized browser; verified via Electron remote debugging (CDP Page.captureScreenshot + Runtime.evaluate). Confirmed 20px padding, playing/paused/done timer, pause/resume clock, +/-5s seek, mute toggle, Esc dismiss, preview reopen.
+- Initial lint run flagged empty catch blocks in vendored waveform.tsx + unused/duplicate imports in window.service.ts; fixed (ESLint + tsc now exit 0).
+
+Future Todo items / Next Steps
+- Replace demo clock/peaks in popup store/main with real TTS audio + peaks from apps/api; main-owned playback time and popup auto-hide after done; wire capturing/synthesizing/modelMissing/error transitions and retry/open-app actions.
+- Begin M0/M1 backend scaffolding (packages/shared, apps/api) and real Kokoro synthesis; then history limit 0 purge behavior.
+- Optional polish after review: confirm control glyphs (stop vs playlist icon) against owner's final Figma frame.
+
+Session: ReedAi rebrand, tray + close-to-tray, minimal setup window, real Kokoro model download, badge redesign (continued into 28-12-26)
+
+Main Process / Services Changes
+- Rebranded visible app to ReedAi: productName "ReedAi", window/tray/tooltip/menu/Forge metadata, window + installer + tray icons generated from public/reedAi.svg (reedAi.png 256px, reedAiTray.png 32px, reedAi.ico 16-256).
+- src/index.ts: single-instance lock, tray init, close-to-tray (window hides; app stays resident), main-window recreation factory on tray click/second launch, before-quit/will-quit cleanup; no preview/demo popup.
+- Added settings.service.ts: <userData>/settings.json with defaults { shortcut: null, timerDisplay: "elapsed", badgePosition: "topCenter" }, sanitized load, atomic temp+rename save.
+- Added shortcut.service.ts + setup shortcut recorder: starts empty, records combo with at least one modifier, inline error on modifier-less key, Esc/blur cancels and restores previous, clear -> null, conflict rolls back; registered via globalShortcut on startup/record (trigger is a no-op until TTS pipeline).
+- Added model.service.ts: real download of onnx-community/Kokoro-82M-v1.0-ONNX q8 (config.json 44, tokenizer.json 3497, tokenizer_config.json 113, voices/af_heart.bin 522240, onnx/model_quantized.onnx 92361116 = 92,887,010 B total) from Hugging Face to <userData>/models/... via .part + rename; progress throttled 100ms; cancel via AbortController + removes .part; retry skips verified-size files; verifying -> manifest.json + .ready; boot re-validates ready state.
+- Reworked window.service.ts popup positioning: Top center / Bottom center, 20px renderer inset, centers on active display work area, uses actual win.getBounds() so fractional DPI (135%) reported size (302x147) does not push bottom placement past work area; emits popup:preferences.
+- Extended ipc.service.ts/preload.ts/popupPreload.ts with setup/model/shortcut/popup bridges (window.reedAiApp, window.reedAiPopup).
+- Tray service: ReedAi ico/png, tooltip "ReedAi", menu Open ReedAi / Quit ReedAi; click focuses/recreates main window.
+
+Frontend Changes
+- Replaced preview main window with minimal layout A setup: hero message (no CTA) + four compact rows (Shortcut recorder, Kokoro model download/cancel/retry/ready, Timer display Elapsed / Elapsed / total, Badge position Top center / Bottom center); skeleton while hydrating; debounced spinner >=1.5s; no floating-badge preview button or dev auto-show.
+- Redesigned floating badge: 200x50 pill, 14px timer chip with 6px horizontal padding, red caret #c81e1e, leftmost Play/Pause (replaces Stop), ±5s seek, mute, bare 12px react-icons/tb side icons with no hover bg/border/container, flat non-circular 38x24 waveform scrubber (canvas 34x18, 9 frequency bars, grab/grabbing cursor, drag-to-seek, no click action, active only while speaking), element gap 6px (gap-1.5); Esc dismiss; auto-hide 1.5s after done (POPUP_AUTO_HIDE_DELAY_MS).
+- Features reorganized under src/features/setup and src/features/player (components/hooks/store/types/data/utils); zustand + clsx + tailwind-merge + react-icons 5.7.0 installed; TypeScript ~5.9.2.
+
+Verification
+- tsc --noEmit and eslint pass (apps/exeApp).
+- Setup UI via CDP: defaults, shortcut recording (Control+Shift+K / Control+Alt+F8), modifier-less A rejected inline, Esc cancel, clear -> null, preference persistence + broadcasts.
+- Model download tested in clean profile: cancel removes .part, retry resumes, full download ~34s to ready with exact files/sizes; ready persists across restart.
+- Close-to-tray + single-instance verified in dev and packaged builds (WM_CLOSE hides window, process/CDP stays; second launch exits and focuses window).
+- Popup renderer verified with headless Chrome mock and real Electron popup (temporary REEDAI_POPUP_TEST hook, removed afterwards): timer 14px/6px padding, dock 200x50, waveform canvas animates while playing and static when paused, drag scrub 25%->75% sends seek + updates timer, play/pause round-trip, preferences update live, top/bottom positions, Esc dismiss, auto-hide after done, bare side buttons on hover.
+- Forge package with Node 22 produced out/ReedAi-win32-x64 (348 MB; ReedAi.exe, resources/app.asar, reedAi.ico/png/Tray.png); packaged app launched from clean profile with ReedAi title + defaults + notDownloaded model.
+
+Issues Encountered & Resolved
+- Node v26.13.0 + extract-zip@2.0.1/yauzl@2.10.0 silently exits while extracting Electron zip during forge package; workaround: run Forge with Node 22 (npx -y node@22 ...). Documented in PRD; project-level script/workaround still to decide.
+- Forge package EPERM renaming .webpack/renderer while dev server/Electron held .webpack files; resolved by stopping dev processes before packaging.
+- Bottom-center popup at 135% DPI reported 302x147 bounds and overflowed work area bottom; fixed by passing actual window bounds to getPopupPosition and using them in centering/anchoring.
+- Earlier shortcut-mutation anomaly was non-reproducible with a clean run + key logger; confirmed synthetic key events do not mutate settings.
+- PowerShell inline Get-Content/Set-Content replacement command hung; killed it, file unaffected, finished edits with edit tool.
+
+Docs
+- Updated .agents/prd/desktopTtsPrd.md to Draft v3: ReedAi branding, resolved decisions (Q1-Q10), current setup/model/shortcut/preferences/popup specs, IPC bridges, section 17 implementation status + packaging caveat.
+
+Future Todo items / Next Steps
+- Next pass: selected-text capture pipeline, packages/shared sanitizer + local apps/api Kokoro TTS backend, real audio playback + Web Audio analyser in badge, trigger showPopup only from TTS request, history (limit 0 purge), voice/speed/auto-hide settings, model path/delete/open folder.
+- Decide packaging workaround for Node 26/extract-zip (or pin Node 22 script).
+- Clean test artifacts/state in default profile before handoff.
