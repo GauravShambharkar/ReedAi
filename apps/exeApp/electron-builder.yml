@@ -1,0 +1,20 @@
+appId: com.reedai.app
+productName: ReedAi
+directories:
+  output: out/make
+win:
+  target: nsis
+  icon: public/reedAi.ico
+  executableName: ReedAi
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ReedAi
+  runAfterFinish: true
+  installerIcon: public/reedAi.ico
+  uninstallerIcon: public/reedAi.ico
+  artifactName: ReedAi Setup ${version}.${ext}
