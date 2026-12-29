@@ -1,9 +1,70 @@
 import { globalShortcut } from "electron";
-import type { ShortcutUpdateResult } from "../../features/setup/types/setup.type";
+import type {
+  SetupSettings,
+  ShortcutSlot,
+  ShortcutUpdateResult,
+} from "../../features/setup/types/setup.type";
 import { getSettings, updateSettings } from "../settings/settings.service";
 
-let triggerHandler: () => void = () => undefined;
-let isCapturing = false;
+export interface ShortcutHandlers {
+  onSpeak: () => void;
+  onSkipBack?: () => void;
+  onSkipForward?: () => void;
+}
+
+const SLOT_SETTING_KEY: Record<
+  ShortcutSlot,
+  "shortcut" | "skipBackShortcut" | "skipForwardShortcut"
+> = {
+  speak: "shortcut",
+  skipBack: "skipBackShortcut",
+  skipForward: "skipForwardShortcut",
+};
+
+const ALL_SLOTS: ReadonlyArray<ShortcutSlot> = [
+  "speak",
+  "skipBack",
+  "skipForward",
+];
+
+let handlers: ShortcutHandlers = {
+  onSpeak: () => undefined,
+};
+let capturingSlot: ShortcutSlot | null = null;
+
+export const normalizeShortcutSlot = (value: unknown): ShortcutSlot =>
+  value === "skipBack" || value === "skipForward" ? value : "speak";
+
+const getSlotAccelerator = (
+  settings: SetupSettings,
+  slot: ShortcutSlot
+): string | null => settings[SLOT_SETTING_KEY[slot]];
+
+const setSlotAccelerator = (
+  slot: ShortcutSlot,
+  accelerator: string | null
+): SetupSettings =>
+  updateSettings({ [SLOT_SETTING_KEY[slot]]: accelerator });
+
+const invokeSlotHandler = (slot: ShortcutSlot): void => {
+  if (slot === "skipBack") {
+    handlers.onSkipBack?.();
+    return;
+  }
+  if (slot === "skipForward") {
+    handlers.onSkipForward?.();
+    return;
+  }
+  handlers.onSpeak();
+};
+
+const isAcceleratorRegistered = (accelerator: string): boolean => {
+  try {
+    return globalShortcut.isRegistered(accelerator);
+  } catch {
+    return false;
+  }
+};
 
 const unregisterAccelerator = (accelerator: string | null): void => {
   if (!accelerator) return;
@@ -17,60 +78,255 @@ const unregisterAccelerator = (accelerator: string | null): void => {
   }
 };
 
-const tryRegisterAccelerator = (accelerator: string): boolean => {
+const tryRegisterAccelerator = (
+  accelerator: string,
+  slot: ShortcutSlot
+): boolean => {
   try {
     return globalShortcut.register(accelerator, () => {
-      triggerHandler();
+      invokeSlotHandler(slot);
     });
   } catch {
     return false;
   }
 };
 
-export const initShortcutService = (onTrigger: () => void): void => {
-  triggerHandler = onTrigger;
-
-  const { shortcut } = getSettings();
-  if (!shortcut) return;
-
-  if (!tryRegisterAccelerator(shortcut)) {
-    updateSettings({ shortcut: null });
-  }
-};
-
-export const beginShortcutCapture = (): void => {
-  if (isCapturing) return;
-
-  isCapturing = true;
-  unregisterAccelerator(getSettings().shortcut);
-};
-
-export const cancelShortcutCapture = (): void => {
-  if (!isCapturing) return;
-
-  isCapturing = false;
-  const { shortcut } = getSettings();
-  if (shortcut && !tryRegisterAccelerator(shortcut)) {
-    updateSettings({ shortcut: null });
-  }
-};
-
-export const setShortcut = (accelerator: string): ShortcutUpdateResult => {
+/**
+ * Asks Electron's globalShortcut registry whether the accelerator can be
+ * claimed right now. Registering a temporary no-op handler and immediately
+ * unregistering it catches OS-reserved combos and shortcuts owned by other
+ * applications, not just ReedAi's own slots.
+ */
+export const isShortcutAvailable = (accelerator: string): boolean => {
   const candidate = accelerator.trim();
+  if (!candidate) return false;
+  if (isAcceleratorRegistered(candidate)) return false;
+
+  try {
+    const registered = globalShortcut.register(candidate, () => undefined);
+    if (!registered) return false;
+    globalShortcut.unregister(candidate);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const MODIFIER_TOKENS = new Set([
+  "command",
+  "cmd",
+  "control",
+  "ctrl",
+  "commandorcontrol",
+  "cmdorctrl",
+  "alt",
+  "option",
+  "altgr",
+  "shift",
+  "super",
+  "meta",
+]);
+
+const NAMED_KEY_TOKENS = new Set([
+  "space",
+  "tab",
+  "return",
+  "enter",
+  "backspace",
+  "delete",
+  "insert",
+  "home",
+  "end",
+  "pageup",
+  "pagedown",
+  "up",
+  "down",
+  "left",
+  "right",
+  "escape",
+  "esc",
+  "plus",
+  "-",
+  "=",
+  "[",
+  "]",
+  "\\",
+  ";",
+  "'",
+  ",",
+  ".",
+  "/",
+  "`",
+  "+",
+]);
+
+const splitAcceleratorTokens = (accelerator: string): string[] => {
+  const raw = accelerator.trim();
+  if (raw.endsWith("++")) {
+    return [...raw.slice(0, -2).split("+").filter(Boolean), "+"];
+  }
+  return raw.split("+").filter(Boolean);
+};
+
+/**
+ * Rejects malformed accelerators before they reach Electron. Some invalid key
+ * names still make globalShortcut.register() return true on Windows, leaving
+ * a saved shortcut that can never fire.
+ */
+const isValidAccelerator = (accelerator: string): boolean => {
+  const tokens = splitAcceleratorTokens(accelerator);
+  if (tokens.length === 0) return false;
+
+  const key = tokens[tokens.length - 1];
+  const modifiers = tokens.slice(0, -1).map((token) => token.toLowerCase());
+  if (modifiers.some((token) => !MODIFIER_TOKENS.has(token))) return false;
+  if (new Set(modifiers).size !== modifiers.length) return false;
+
+  const lowerKey = key.toLowerCase();
+  const isFunctionKey = /^f([1-9]|1[0-9]|2[0-4])$/.test(lowerKey);
+  const isSingleKey = /^[a-z0-9]$/.test(lowerKey);
+  const isNamedKey = NAMED_KEY_TOKENS.has(lowerKey);
+  if (!isFunctionKey && !isSingleKey && !isNamedKey) return false;
+  if (modifiers.length === 0 && !isFunctionKey) return false;
+  return true;
+};
+
+/** Copy must keep working normally, so it can never be a ReedAi shortcut. */
+const isReservedAccelerator = (accelerator: string): boolean => {
+  const normalized = accelerator
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/commandorcontrol|cmdorctrl/g, "control");
+  return normalized === "control+c";
+};
+
+const registerSlotAccelerator = (
+  settings: SetupSettings,
+  slot: ShortcutSlot
+): void => {
+  const accelerator = getSlotAccelerator(settings, slot);
+  if (!accelerator || isAcceleratorRegistered(accelerator)) return;
+  if (!tryRegisterAccelerator(accelerator, slot)) {
+    setSlotAccelerator(slot, null);
+  }
+};
+
+/**
+ * Restores every configured shortcut from persisted settings. Used after a
+ * recording session, during which all of ReedAi's global shortcuts are
+ * suspended so pressing another ReedAi combo can't fire an action.
+ */
+const restoreAllShortcuts = (): void => {
+  const settings = getSettings();
+  for (const slot of ALL_SLOTS) {
+    registerSlotAccelerator(settings, slot);
+  }
+};
+
+const restoreOtherShortcuts = (skipSlot: ShortcutSlot): void => {
+  const settings = getSettings();
+  for (const slot of ALL_SLOTS) {
+    if (slot === skipSlot) continue;
+    registerSlotAccelerator(settings, slot);
+  }
+};
+
+export const initShortcutService = (
+  nextHandlers: (() => void) | ShortcutHandlers
+): void => {
+  handlers =
+    typeof nextHandlers === "function"
+      ? { onSpeak: nextHandlers }
+      : nextHandlers;
+
+  restoreAllShortcuts();
+};
+
+export const beginShortcutCapture = (slot: ShortcutSlot = "speak"): void => {
+  if (capturingSlot === slot) return;
+
+  if (capturingSlot !== null) {
+    cancelShortcutCapture(capturingSlot);
+  }
+
+  capturingSlot = slot;
+  const settings = getSettings();
+  for (const otherSlot of ALL_SLOTS) {
+    unregisterAccelerator(getSlotAccelerator(settings, otherSlot));
+  }
+};
+
+export const cancelShortcutCapture = (slot?: ShortcutSlot): void => {
+  if (capturingSlot === null) return;
+  const targetSlot = slot ?? capturingSlot;
+  if (targetSlot !== capturingSlot) return;
+
+  capturingSlot = null;
+  restoreAllShortcuts();
+};
+
+export const setShortcut = (
+  accelerator: string,
+  slot: ShortcutSlot = "speak"
+): ShortcutUpdateResult => {
+  const candidate = accelerator.trim();
+  const settings = getSettings();
   if (!candidate) {
     return {
       ok: false,
-      settings: getSettings(),
+      settings,
       error: "Press a key combination with at least one modifier.",
     };
   }
 
-  const previous = getSettings().shortcut;
+  if (!isValidAccelerator(candidate)) {
+    cancelShortcutCapture(slot);
+    return {
+      ok: false,
+      settings: getSettings(),
+      error: "That isn't a valid shortcut combination.",
+    };
+  }
+
+  if (isReservedAccelerator(candidate)) {
+    cancelShortcutCapture(slot);
+    return {
+      ok: false,
+      settings: getSettings(),
+      error: "Ctrl+C is reserved so ReedAi never interferes with copying.",
+    };
+  }
+
+  const normalizedCandidate = candidate.toLowerCase();
+  const duplicateSlot = ALL_SLOTS.find((otherSlot) => {
+    if (otherSlot === slot) return false;
+    const other = getSlotAccelerator(settings, otherSlot);
+    return other !== null && other.toLowerCase() === normalizedCandidate;
+  });
+
+  if (duplicateSlot) {
+    cancelShortcutCapture(slot);
+    return {
+      ok: false,
+      settings: getSettings(),
+      error: "That shortcut is already assigned to another ReedAi action.",
+    };
+  }
+
+  const wasCapturing = capturingSlot !== null;
+  const previous = getSlotAccelerator(settings, slot);
   unregisterAccelerator(previous);
 
-  if (!tryRegisterAccelerator(candidate)) {
-    if (previous) tryRegisterAccelerator(previous);
-    isCapturing = false;
+  if (
+    !isShortcutAvailable(candidate) ||
+    !tryRegisterAccelerator(candidate, slot)
+  ) {
+    capturingSlot = null;
+    if (wasCapturing) {
+      restoreAllShortcuts();
+    } else if (previous) {
+      tryRegisterAccelerator(previous, slot);
+    }
     return {
       ok: false,
       settings: getSettings(),
@@ -78,17 +334,24 @@ export const setShortcut = (accelerator: string): ShortcutUpdateResult => {
     };
   }
 
-  isCapturing = false;
-  const next = updateSettings({ shortcut: candidate });
-  return { ok: true, settings: next, error: null };
+  capturingSlot = null;
+  setSlotAccelerator(slot, candidate);
+  if (wasCapturing) {
+    restoreOtherShortcuts(slot);
+  }
+  return { ok: true, settings: getSettings(), error: null };
 };
 
-export const clearShortcut = (): ShortcutUpdateResult => {
-  const previous = getSettings().shortcut;
+export const clearShortcut = (
+  slot: ShortcutSlot = "speak"
+): ShortcutUpdateResult => {
+  const previous = getSlotAccelerator(getSettings(), slot);
   unregisterAccelerator(previous);
-  isCapturing = false;
-  const next = updateSettings({ shortcut: null });
-  return { ok: true, settings: next, error: null };
+  const wasCapturingThisSlot = capturingSlot === slot;
+  if (wasCapturingThisSlot) capturingSlot = null;
+  setSlotAccelerator(slot, null);
+  if (wasCapturingThisSlot) restoreOtherShortcuts(slot);
+  return { ok: true, settings: getSettings(), error: null };
 };
 
 export const unregisterAllShortcuts = (): void => {

@@ -41,10 +41,15 @@ export const usePlayerController = (): void => {
       usePlayerStore.getState().applyPreferences(preferences);
     });
 
+    const unsubscribeSkip = bridge.onSkip((deltaMs) => {
+      usePlayerStore.getState().skipRelative(deltaMs);
+    });
+
     return () => {
       isActive = false;
       unsubscribeSnapshot();
       unsubscribePreferences();
+      unsubscribeSkip();
     };
   }, []);
 
@@ -52,6 +57,18 @@ export const usePlayerController = (): void => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         usePlayerStore.getState().requestClose();
+        return;
+      }
+
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        usePlayerStore.getState().skipRelative(-5_000);
+        return;
+      }
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        usePlayerStore.getState().skipRelative(5_000);
         return;
       }
 

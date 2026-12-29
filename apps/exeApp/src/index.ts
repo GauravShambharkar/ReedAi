@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, session } from "electron";
 import { registerIpcHandlers } from "./services/ipc/ipc.service";
 import { initHistoryService } from "./services/history/history.service";
 import {
@@ -11,6 +11,7 @@ import {
 } from "./services/kokoro/kokoro.service";
 import {
   cancelPlaybackWork,
+  skipPlayback,
   speakSelectedText,
 } from "./services/playback/playback.service";
 import {
@@ -19,6 +20,7 @@ import {
 } from "./services/shortcut/shortcut.service";
 import { createTray, destroyTray } from "./services/tray/tray.service";
 import { getAssetPath } from "./utils/asset/assetPath.util";
+import { hardenWindowContents } from "./utils/security/hardening.util";
 import {
   destroyPopup,
   focusMainWindow,
@@ -68,6 +70,7 @@ const createWindow = (): BrowserWindow => {
     },
   });
 
+  hardenWindowContents(mainWindow, MAIN_WINDOW_WEBPACK_ENTRY);
   mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
 
   mainWindow.once("ready-to-show", () => {
@@ -102,6 +105,12 @@ if (!gotSingleInstanceLock) {
   });
 
   app.whenReady().then(() => {
+    // ReedAi needs no browser permissions; deny every permission request.
+    session.defaultSession.setPermissionRequestHandler(
+      (_webContents, _permission, callback) => callback(false)
+    );
+    session.defaultSession.setPermissionCheckHandler(() => false);
+
     // Starts the bundled Kokoro-FastAPI server automatically when installed.
     initKokoroService();
     initHistoryService();
@@ -110,7 +119,11 @@ if (!gotSingleInstanceLock) {
     const triggerSpeak = (): void => {
       void speakSelectedText();
     };
-    initShortcutService(triggerSpeak);
+    initShortcutService({
+      onSpeak: triggerSpeak,
+      onSkipBack: () => skipPlayback(-5_000),
+      onSkipForward: () => skipPlayback(5_000),
+    });
 
     const openMainWindow = (): BrowserWindow => {
       const mainWindow = createWindow();

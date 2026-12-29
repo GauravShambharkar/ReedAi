@@ -16,6 +16,7 @@ import type {
   ReedAiAppBridge,
   SetupPreferencePatch,
   SetupSettings,
+  ShortcutSlot,
   ShortcutUpdateResult,
   VoiceOption,
   VoicePreviewResult,
@@ -43,17 +44,20 @@ const appBridge: ReedAiAppBridge = {
   onSettingsChanged: (listener: (settings: SetupSettings) => void): (() => void) =>
     subscribe(SETUP_IPC_CHANNEL.settingsChanged, listener),
 
-  beginShortcutCapture: (): Promise<void> =>
-    ipcRenderer.invoke(SETUP_IPC_CHANNEL.beginShortcutCapture),
+  beginShortcutCapture: (slot?: ShortcutSlot): Promise<void> =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.beginShortcutCapture, slot),
 
-  cancelShortcutCapture: (): Promise<SetupSettings> =>
-    ipcRenderer.invoke(SETUP_IPC_CHANNEL.cancelShortcutCapture),
+  cancelShortcutCapture: (slot?: ShortcutSlot): Promise<SetupSettings> =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.cancelShortcutCapture, slot),
 
-  setShortcut: (accelerator: string): Promise<ShortcutUpdateResult> =>
-    ipcRenderer.invoke(SETUP_IPC_CHANNEL.setShortcut, accelerator),
+  setShortcut: (
+    accelerator: string,
+    slot?: ShortcutSlot
+  ): Promise<ShortcutUpdateResult> =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.setShortcut, accelerator, slot),
 
-  clearShortcut: (): Promise<ShortcutUpdateResult> =>
-    ipcRenderer.invoke(SETUP_IPC_CHANNEL.clearShortcut),
+  clearShortcut: (slot?: ShortcutSlot): Promise<ShortcutUpdateResult> =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.clearShortcut, slot),
 
   getModelStatus: (): Promise<ModelStatus> =>
     ipcRenderer.invoke(SETUP_IPC_CHANNEL.getModelStatus),

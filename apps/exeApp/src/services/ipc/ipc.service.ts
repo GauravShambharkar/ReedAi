@@ -42,6 +42,7 @@ import {
   beginShortcutCapture,
   cancelShortcutCapture,
   clearShortcut,
+  normalizeShortcutSlot,
   setShortcut,
 } from "../shortcut/shortcut.service";
 import {
@@ -167,16 +168,19 @@ export const registerIpcHandlers = (): void => {
   ipcMain.handle(SETUP_IPC_CHANNEL.updatePreferences, (_event, patch: unknown) =>
     handlePreferencesUpdate(patch)
   );
-  ipcMain.handle(SETUP_IPC_CHANNEL.beginShortcutCapture, () => {
-    beginShortcutCapture();
-  });
-  ipcMain.handle(SETUP_IPC_CHANNEL.cancelShortcutCapture, () => {
-    cancelShortcutCapture();
-    return getSettings();
+  ipcMain.handle(SETUP_IPC_CHANNEL.beginShortcutCapture, (_event, slot: unknown) => {
+    beginShortcutCapture(normalizeShortcutSlot(slot));
   });
   ipcMain.handle(
+    SETUP_IPC_CHANNEL.cancelShortcutCapture,
+    (_event, slot: unknown) => {
+      cancelShortcutCapture(normalizeShortcutSlot(slot));
+      return getSettings();
+    }
+  );
+  ipcMain.handle(
     SETUP_IPC_CHANNEL.setShortcut,
-    (_event, accelerator: unknown): ShortcutUpdateResult => {
+    (_event, accelerator: unknown, slot: unknown): ShortcutUpdateResult => {
       if (typeof accelerator !== "string") {
         return {
           ok: false,
@@ -185,20 +189,23 @@ export const registerIpcHandlers = (): void => {
         };
       }
 
-      const result = setShortcut(accelerator);
+      const result = setShortcut(accelerator, normalizeShortcutSlot(slot));
       if (result.ok) {
         sendToMainWindow(SETUP_IPC_CHANNEL.settingsChanged, result.settings);
       }
       return result;
     }
   );
-  ipcMain.handle(SETUP_IPC_CHANNEL.clearShortcut, (): ShortcutUpdateResult => {
-    const result = clearShortcut();
-    if (result.ok) {
-      sendToMainWindow(SETUP_IPC_CHANNEL.settingsChanged, result.settings);
+  ipcMain.handle(
+    SETUP_IPC_CHANNEL.clearShortcut,
+    (_event, slot: unknown): ShortcutUpdateResult => {
+      const result = clearShortcut(normalizeShortcutSlot(slot));
+      if (result.ok) {
+        sendToMainWindow(SETUP_IPC_CHANNEL.settingsChanged, result.settings);
+      }
+      return result;
     }
-    return result;
-  });
+  );
 
   ipcMain.handle(SETUP_IPC_CHANNEL.getModelStatus, () => getModelStatus());
   ipcMain.handle(SETUP_IPC_CHANNEL.startModelDownload, () =>

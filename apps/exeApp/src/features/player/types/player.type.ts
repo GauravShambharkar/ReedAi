@@ -55,6 +55,7 @@ export interface ReedAiPopupBridge {
   onAudio: (listener: (payload: PopupAudioPayload | null) => void) => () => void;
   getPreferences: () => Promise<PopupPreferences>;
   onPreferences: (listener: (preferences: PopupPreferences) => void) => () => void;
+  onSkip: (listener: (deltaMs: number) => void) => () => void;
 }
 
 declare global {

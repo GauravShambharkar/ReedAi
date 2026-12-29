@@ -19,4 +19,5 @@ export const POPUP_IPC_CHANNEL = {
   audio: "popup:audio",
   getPreferences: "popup:getPreferences",
   preferences: "popup:preferences",
+  skip: "popup:skip",
 } as const;

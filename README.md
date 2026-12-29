@@ -1,159 +1,96 @@
-# Turborepo starter
+# ReedAi
 
-This Turborepo starter is maintained by the Turborepo core team.
+ReedAi is a private, local text-to-speech desktop app. Select text in any application, press a global shortcut, and hear it read aloud in a natural Kokoro voice — without sending text to the cloud.
 
-## Using this example
+The desktop app lives in `apps/exeApp` (Electron + React + TypeScript). It includes:
 
-Run the following command:
+- Global shortcut capture with keycap-style recording UI (`speak`, `skip back -5s`, `skip forward +5s`).
+- Selected-text capture through clipboard copy and restore (`Ctrl+C` via a native keyboard helper on Windows).
+- A floating, always-on-top playback badge with waveform scrubber, play/pause, skip ±5s, close, and keyboard controls (`Space`, `←`, `→`, `Esc`).
+- Local speech generation through a self-managed **Kokoro-FastAPI v0.11.0** runtime (no Docker, no manual terminal, no system Python).
+- Voice selection and preview (28 English voices, shown only when more than one is available), timer display, badge position, history limit, and launch-at-login settings.
+- Speech history in a scrollable panel with on-demand audio playback in the same floating badge.
+- System tray residency with close-to-tray, single-instance focus, and clean engine shutdown on quit.
 
-```sh
-npx create-turbo@latest
-```
+## Requirements
 
-## What's inside?
+- Windows 10/11 x64 (the native keyboard capture helper and bundled Python runtime are Windows-only; other platforms build but automatic selection capture is unavailable).
+- Node.js 20+ and npm (packaging scripts run Forge under Node 22 automatically).
+- Internet access on first setup to download the pinned runtime and model (~330 MB model plus Python, packages, and CPU PyTorch).
+- No Docker, no separately installed Python, and no external TTS service are required.
 
-This Turborepo includes the following packages/apps:
+## Development
 
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+From the repository root:
 
 ```sh
-cd my-turborepo
-turbo build
+npm install
+npm run start -w exeapp
 ```
 
-Without global `turbo`, use your package manager:
+Other useful commands:
 
 ```sh
-cd my-turborepo
-npx turbo build
-npm dlx turbo build
-npm exec turbo build
+npm run check-types -w exeapp
+npm run lint -w exeapp
+npm run package -w exeapp   # package to apps/exeApp/out/ReedAi-win32-x64
+npm run make -w exeapp      # package + build NSIS installer in apps/exeApp/out/make
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+`package` and `make` intentionally run the Electron Forge CLI through `npx -y node@22 ...`; newer local Node versions can hit an `extract-zip` bug in Forge packaging.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## First run
 
-```sh
-turbo build --filter=docs
+1. Open ReedAi. The setup window shows the settings panel and history panel.
+2. Under **Kokoro engine**, click **Download Kokoro**. ReedAi downloads and verifies the pinned runtime, installs the CPU dependencies, fetches the model files with SHA-256 verification, and starts the local engine at `http://127.0.0.1:8880`. The Download button shows progress and can be cancelled; TTS stays disabled until the engine reports **Ready**.
+3. Record a **Shortcut** (for example `Ctrl+Alt+S`) and, optionally, **Skip back** and **Skip forward** shortcuts. Recording requires at least one modifier, locks the pressed combination while saving, supports `Esc`/blur to cancel, and rejects conflicts with other ReedAi actions or other applications.
+4. Optionally pick a voice (preview plays in the floating badge), adjust timer display, badge position, history limit, and startup behavior.
+5. In any app, select text and press the speak shortcut. ReedAi captures the selection, synthesizes WAV audio locally, saves it to history (when enabled), and plays it in the floating badge.
+
+Closing the setup window hides it to the system tray; use the tray menu to reopen ReedAi or quit. Quitting stops the Kokoro server cleanly.
+
+## Runtime layout
+
+The runtime lives outside the source tree by default in `%LOCALAPPDATA%\ReedAi\kokoro`, or wherever you point the folder picker (**Change** next to the Kokoro install path). Resolution order is: `REEDAI_KOKORO_DIR` environment override → saved `kokoroPath` setting (if writable) → legacy `kokoro/` beside the app/executable (if present and writable) → `%LOCALAPPDATA%\ReedAi\kokoro`.
+
+```text
+<kokoro root>/
+├─ python/                  # standalone CPython 3.12.16 (pinned + SHA-256)
+├─ .venv/                   # virtual environment with torch CPU + Kokoro-FastAPI deps
+│  └─ .reedai-deps.json     # dependency marker
+├─ Kokoro-FastAPI/          # upstream v0.11.0 source (voice packs under api/src/voices/v1_0)
+├─ models/
+│  ├─ v1_0/kokoro-v1_0.pth  # pinned model weights (~327 MB, SHA-256 verified)
+│  ├─ v1_0/config.json
+│  └─ .ready                # written after model + import verification
+├─ logs/
+│  ├─ install.log           # install/verification/process lifecycle trail
+│  ├─ server.log            # uvicorn stdout/stderr (rotated at 5 MB)
+│  └─ runtime.json          # PID/port of the ReedAi-owned engine
+└─ downloads/               # cached archives used during installation
 ```
 
-Without global `turbo`:
+The engine is started with the virtual environment's Python:
+`<root>/.venv/Scripts/python.exe -m uvicorn api.src.main:app --host 127.0.0.1 --port 8880`.
+ReedAi verifies server identity through `/health` and `/v1/audio/voices` before adopting an already-running server, waits up to 180 seconds for startup, restarts crashes with exponential backoff (up to 5 times), and refuses to reuse an unrelated process already bound to port 8880.
 
-```sh
-npx turbo build --filter=docs
-npm exec turbo build --filter=docs
-npm exec turbo build --filter=docs
-```
+Settings live in `%APPDATA%\ReedAi\settings.json`. History (when enabled) is stored in `%APPDATA%\ReedAi\history\` (`history.json` plus `audio/*.wav`). Setting history to **Off** removes stored entries/audio and prevents any new history writes; lowering the limit trims the oldest entries immediately.
 
-### Develop
+## Troubleshooting
 
-To develop all apps and packages, run the following command:
+- **Download is slow or fails** — the model comes from Hugging Face with a GitHub release fallback; setup verifies exact file sizes and SHA-256 hashes before marking it ready. Re-run **Download Kokoro** to retry; incomplete files are not accepted. Check `logs/install.log` for the failing stage.
+- **Port 8880 already in use** — close the other application using `127.0.0.1:8880` and retry. ReedAi only replaces a stale process recorded in its own `logs/runtime.json`.
+- **Engine does not become ready** — inspect `logs/server.log` and `logs/install.log`. The first start loads the model and can take 15–30 seconds on CPU. If the engine exits repeatedly, the setup panel shows an error; retry after checking the log tail.
+- **Install dependency failure on Windows** — ReedAi patches the upstream `pyproject.toml` in its private copy to request `misaki[en,ko,zh]` instead of `misaki[en,ja,ko,zh]` so `pyopenjtalk` is not built from source. Japanese voices are therefore intentionally not offered. Re-downloading from a clean runtime restores this patched copy.
+- **Shortcut does nothing** — confirm the shortcut was saved without an inline conflict error, check that another app has not claimed it, and make sure ReedAi is still running in the tray. Skip-back/skip-forward shortcuts only act while the floating badge is showing active playback.
+- **Selection capture fails** — automatic capture is Windows-only and simulates `Ctrl+C` in the focused app. Some elevated windows or apps that block copy cannot be captured; copy the text and use the tray's **Speak selected text** action as a fallback.
+- **No sound / module errors** — check that the badge is not muted, the selected voice exists in `/v1/audio/voices`, and `server.log` shows no synthesis error. A model that fails verification must be re-downloaded.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+## Known limitations
 
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-npm exec turbo dev
-npm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-npm exec turbo dev --filter=web
-npm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-npm exec turbo login
-npm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-npm exec turbo link
-npm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- Windows-first: automatic selected-text capture and the bundled Python runtime are implemented for Windows x64; the native keyboard helper is not packaged for macOS/Linux.
+- CPU-only PyTorch runtime (`USE_GPU=false`); first synthesis after engine start is slower while the model warms up.
+- English voices only (28 US/UK voices); Japanese and other language packs are omitted to avoid building extra native dependencies.
+- Single fixed model (Kokoro-82M v1.0) and fixed speed (`1.0`); no custom server port or GPU selection in the UI.
+- No auto-updater, cloud sync, or telemetry; history is local and bounded by the selected limit (Off / 25 / 50 / 100, normalized up to 500 in settings).
+- One active playback badge at a time; starting a new speech request or history preview replaces the current one.

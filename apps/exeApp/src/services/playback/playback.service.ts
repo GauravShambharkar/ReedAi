@@ -27,6 +27,7 @@ import { getSettings } from "../settings/settings.service";
 import {
   getPopupSnapshot,
   hidePopup,
+  sendPopupSkip,
   setPopupAudio,
   showPopup,
 } from "../window/window.service";
@@ -130,12 +131,10 @@ export const speakSelectedText = async (): Promise<void> => {
   const muted = getPopupSnapshot().muted;
 
   setPopupAudio(null);
-  showPopup(
-    createSnapshot({
-      phase: "capturing",
-      muted,
-    })
-  );
+  // Hide (never show) the badge before capturing. Creating or activating a
+  // ReedAi window here could steal focus from the user's selected text and
+  // make the synthetic Ctrl+C land in the wrong application.
+  hidePopup();
 
   const capture = await captureSelectedText();
   if (!isCurrentRun(token)) return;
@@ -144,6 +143,10 @@ export const speakSelectedText = async (): Promise<void> => {
     if (capture.reason === "busy") return;
     showFailure("error", capture.message);
     return;
+  }
+
+  if (capture.warning) {
+    console.warn("[capture]", capture.warning);
   }
 
   if (!isKokoroInstalled()) {
@@ -306,6 +309,13 @@ export const previewVoice = async (
     }
     return { ok: false, error: getSpeakableError(error) };
   }
+};
+
+/** Skips forward or backward in the currently active floating badge. */
+export const skipPlayback = (deltaMs: number): void => {
+  const { phase } = getPopupSnapshot();
+  if (phase !== "playing" && phase !== "paused" && phase !== "done") return;
+  sendPopupSkip(deltaMs);
 };
 
 /** Called when the user dismisses the badge mid-request. */

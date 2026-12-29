@@ -114,6 +114,15 @@ const getKeyToken = (event: ShortcutKeyboardInput): string | null => {
 export const buildAccelerator = (
   event: ShortcutKeyboardInput
 ): AcceleratorBuildResult => {
+  if (event.code === "Fn" || event.key === "Fn") {
+    return {
+      accelerator: null,
+      error:
+        "The Fn key is handled by your keyboard and can't be used in a global shortcut. Use F1-F24 or Alt instead.",
+      isModifierOnly: false,
+    };
+  }
+
   if (MODIFIER_CODES.has(event.code)) {
     return { accelerator: null, error: null, isModifierOnly: true };
   }

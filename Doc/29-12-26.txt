@@ -20,6 +20,16 @@ Main Process / Services Changes
 - Updated resolveKokoroRoot in kokoro.service.ts: uses REEDAI_KOKORO_DIR override -> user-configured settings.kokoroPath -> existing legacy install beside app/exe if present -> %LOCALAPPDATA%/ReedAi/kokoro (outside the code repo).
 - Added setKokoroInstallPath in kokoro.service.ts: stops the running Kokoro-FastAPI server, copies existing Kokoro files across drives/folders, cleans up the previous folder, saves settings.kokoroPath, and restarts uvicorn from <newRoot>/Kokoro-FastAPI.
 
+- Replaced Squirrel installer step with classic NSIS Windows Setup Wizard: added apps/exeApp/electron-builder.yml (oneClick: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, runAfterFinish: true) and updated apps/exeApp/package.json make script to build out/make/ReedAi Setup 1.0.0.exe via electron-builder --prepackaged out/ReedAi-win32-x64.
+
+Skip / Back Shortcut Session
+- Added skipBackShortcut and skipForwardShortcut to SetupSettings (setup.type.ts, setup.data.ts, settings.service.ts) and extended the shortcut IPC bridge with a ShortcutSlot argument ("speak" | "skipBack" | "skipForward") across preload.ts, ipc.service.ts, and shortcut.service.ts.
+- Extended shortcut.service.ts to register/unregister each slot independently, reject duplicate ReedAi accelerators, and suspend all of ReedAi's global shortcuts while any slot is recording so pressing another ReedAi combo cannot trigger an action during capture.
+- Added Skip back (-5s) and Skip forward (+5s) rows to SetupPanel using the existing keycap recorder; the recorder store tracks the recording slot and per-slot error messages, and other rows are disabled while one slot records.
+- Wired global skip handlers in index.ts (skipPlayback ±5000ms) and badge skip IPC (popup:skip) through window.service.ts, popupPreload.ts, usePlayerController.hook.ts, and player.store.ts skipRelative; badge keyboard also supports ArrowLeft/ArrowRight ±5s alongside Space/Esc.
+- Replaced the generic Turborepo README.md with ReedAi documentation covering development, packaging (Node 22), first-run setup, runtime layout, troubleshooting, and limitations.
+
 Verification
+- Built and verified out/make/ReedAi Setup 1.0.0.exe via npm run make -w exeapp (exit 0).
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
 - Confirmed Kokoro-FastAPI runs locally without Docker via <kokoroRoot>\.venv\Scripts\python.exe -m uvicorn api.src.main:app --host 127.0.0.1 --port 8880 (cwd: <kokoroRoot>\Kokoro-FastAPI).

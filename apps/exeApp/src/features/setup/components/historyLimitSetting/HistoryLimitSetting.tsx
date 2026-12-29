@@ -6,15 +6,24 @@ import { useSetupPreference } from "../../hooks/setup/useSetupPreference.hook";
 import { OptionToggle, type OptionToggleItem } from "../optionToggle/OptionToggle";
 import { SettingRow } from "../settingRow/SettingRow";
 
-const HISTORY_LIMIT_ITEMS: ReadonlyArray<OptionToggleItem> =
-  HISTORY_LIMIT_OPTIONS.map((option) => ({
-    value: String(option.value),
-    label: option.label,
-  }));
-
 export const HistoryLimitSetting = () => {
   const { historyLimit, setHistoryLimit } = useSetupPreference();
   const entryCount = useHistoryStore((state) => state.result.entries.length);
+
+  const limitOptions = HISTORY_LIMIT_OPTIONS.some(
+    (option) => option.value === historyLimit
+  )
+    ? HISTORY_LIMIT_OPTIONS
+    : [...HISTORY_LIMIT_OPTIONS, { value: historyLimit, label: String(historyLimit) }].sort(
+        (a, b) => a.value - b.value
+      );
+
+  const historyLimitItems: ReadonlyArray<OptionToggleItem> = limitOptions.map(
+    (option) => ({
+      value: String(option.value),
+      label: option.label,
+    })
+  );
 
   const handleChange = (value: string): void => {
     const nextLimit = Number(value);
@@ -36,7 +45,7 @@ export const HistoryLimitSetting = () => {
     >
       <OptionToggle
         ariaLabel="History limit"
-        options={HISTORY_LIMIT_ITEMS}
+        options={historyLimitItems}
         value={String(historyLimit)}
         onChange={handleChange}
       />

@@ -2,8 +2,15 @@ import { Fragment, type ReactNode } from "react";
 import { TbKeyboard, TbLoader2, TbPlus, TbX } from "react-icons/tb";
 import { cn } from "../../../../utils/cn.util";
 import { useShortcutRecorder } from "../../hooks/setup/useShortcutRecorder.hook";
+import type { ShortcutSlot } from "../../types/setup.type";
 import { Keycap } from "../keycap/Keycap";
 import { SettingRow } from "../settingRow/SettingRow";
+
+interface ShortcutSettingProps {
+  slot?: ShortcutSlot;
+  label?: string;
+  description?: string;
+}
 
 const withSeparators = (items: ReactNode[]): ReactNode[] =>
   items.map((item, index) => (
@@ -19,17 +26,22 @@ const withSeparators = (items: ReactNode[]): ReactNode[] =>
     </Fragment>
   ));
 
-export const ShortcutSetting = () => {
+export const ShortcutSetting = ({
+  slot = "speak",
+  label = "Shortcut",
+  description = "Press a key combination to read selected text aloud from anywhere.",
+}: ShortcutSettingProps) => {
   const {
     shortcutKeycaps,
     isRecording,
+    isOtherRecording,
     liveModifiers,
     pendingKeycaps,
     isLocked,
     error,
     startRecording,
     clearShortcut,
-  } = useShortcutRecorder();
+  } = useShortcutRecorder(slot);
 
   const hasShortcut = shortcutKeycaps.length > 0;
 
@@ -84,20 +96,17 @@ export const ShortcutSetting = () => {
   };
 
   return (
-    <SettingRow
-      label="Shortcut"
-      description="Press a key combination to read selected text aloud from anywhere."
-    >
+    <SettingRow label={label} description={description}>
       <div className="flex flex-col items-stretch gap-1.5 sm:items-end">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => void startRecording()}
-            disabled={isRecording || isLocked}
+            disabled={isRecording || isOtherRecording || isLocked}
             aria-label={
               isRecording
-                ? "Recording shortcut, press a key combination"
-                : "Record shortcut"
+                ? `Recording ${label.toLowerCase()}, press a key combination`
+                : `Record ${label.toLowerCase()}`
             }
             aria-busy={isLocked}
             className={cn(
@@ -137,7 +146,7 @@ export const ShortcutSetting = () => {
           </p>
         ) : isRecording ? (
           <p className="text-[11px] text-zinc-500">
-            Hold modifiers, then press a key · Esc to cancel
+            Hold Ctrl, Alt, Shift or Win + key, or press F1-F24 · Esc to cancel
           </p>
         ) : null}
       </div>

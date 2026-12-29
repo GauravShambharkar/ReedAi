@@ -1,15 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSetupStore } from "../../store/setup.store";
+import type { SetupSettings, ShortcutSlot } from "../../types/setup.type";
 import {
   acceleratorToKeycaps,
   buildAccelerator,
   getHeldModifierLabels,
 } from "../../utils/setup/setup.util";
 
-export const useShortcutRecorder = () => {
-  const shortcut = useSetupStore((state) => state.settings.shortcut);
-  const isRecording = useSetupStore((state) => state.isRecordingShortcut);
-  const error = useSetupStore((state) => state.shortcutError);
+const SLOT_KEY: Record<
+  ShortcutSlot,
+  keyof Pick<
+    SetupSettings,
+    "shortcut" | "skipBackShortcut" | "skipForwardShortcut"
+  >
+> = {
+  speak: "shortcut",
+  skipBack: "skipBackShortcut",
+  skipForward: "skipForwardShortcut",
+};
+
+export const useShortcutRecorder = (slot: ShortcutSlot = "speak") => {
+  const shortcut = useSetupStore((state) => state.settings[SLOT_KEY[slot]]);
+  const recordingSlot = useSetupStore((state) => state.recordingShortcutSlot);
+  const isRecording = recordingSlot === slot;
+  const isOtherRecording = recordingSlot !== null && recordingSlot !== slot;
+  const error = useSetupStore((state) => state.shortcutErrors[slot] ?? null);
   const pendingRef = useRef(false);
   /** Modifier keycaps currently held down while recording. */
   const [liveModifiers, setLiveModifiers] = useState<string[]>([]);
@@ -26,54 +41,54 @@ export const useShortcutRecorder = () => {
     if (!bridge) return;
 
     resetLiveState();
-    useSetupStore.getState().setRecordingShortcut(false);
-    useSetupStore.getState().setShortcutError(null);
+    useSetupStore.getState().setRecordingShortcutSlot(null);
+    useSetupStore.getState().setShortcutError(slot, null);
 
     try {
-      const settings = await bridge.cancelShortcutCapture();
+      const settings = await bridge.cancelShortcutCapture(slot);
       useSetupStore.getState().applySettings(settings);
     } catch {
       // Keep the last known settings if cancellation fails.
     }
-  }, [resetLiveState]);
+  }, [resetLiveState, slot]);
 
   const startRecording = useCallback(async (): Promise<void> => {
     const bridge = window.reedAiApp;
     if (!bridge) return;
 
     resetLiveState();
-    useSetupStore.getState().setShortcutError(null);
-    useSetupStore.getState().setRecordingShortcut(true);
+    useSetupStore.getState().setShortcutError(slot, null);
+    useSetupStore.getState().setRecordingShortcutSlot(slot);
     pendingRef.current = false;
 
     try {
-      await bridge.beginShortcutCapture();
+      await bridge.beginShortcutCapture(slot);
     } catch {
-      useSetupStore.getState().setRecordingShortcut(false);
+      useSetupStore.getState().setRecordingShortcutSlot(null);
       useSetupStore
         .getState()
-        .setShortcutError("Couldn't start shortcut recording.");
+        .setShortcutError(slot, "Couldn't start shortcut recording.");
     }
-  }, [resetLiveState]);
+  }, [resetLiveState, slot]);
 
   const clearShortcut = useCallback(async (): Promise<void> => {
     const bridge = window.reedAiApp;
     if (!bridge) return;
 
-    useSetupStore.getState().setShortcutError(null);
+    useSetupStore.getState().setShortcutError(slot, null);
 
     try {
-      const result = await bridge.clearShortcut();
+      const result = await bridge.clearShortcut(slot);
       useSetupStore.getState().applySettings(result.settings);
       if (!result.ok) {
-        useSetupStore.getState().setShortcutError(result.error);
+        useSetupStore.getState().setShortcutError(slot, result.error);
       }
     } catch {
       useSetupStore
         .getState()
-        .setShortcutError("Couldn't clear the shortcut.");
+        .setShortcutError(slot, "Couldn't clear the shortcut.");
     }
-  }, []);
+  }, [slot]);
 
   useEffect(() => {
     if (!isRecording) return;
@@ -111,7 +126,7 @@ export const useShortcutRecorder = () => {
 
       if (!result.accelerator) {
         if (result.error) {
-          useSetupStore.getState().setShortcutError(result.error);
+          useSetupStore.getState().setShortcutError(slot, result.error);
         }
         return;
       }
@@ -126,18 +141,18 @@ export const useShortcutRecorder = () => {
       setLiveModifiers([]);
 
       void bridge
-        .setShortcut(result.accelerator)
+        .setShortcut(result.accelerator, slot)
         .then((response) => {
           useSetupStore.getState().applySettings(response.settings);
-          useSetupStore.getState().setShortcutError(response.error);
-          useSetupStore.getState().setRecordingShortcut(false);
+          useSetupStore.getState().setShortcutError(slot, response.error);
+          useSetupStore.getState().setRecordingShortcutSlot(null);
           resetLiveState();
         })
         .catch(() => {
           useSetupStore
             .getState()
-            .setShortcutError("Couldn't save the shortcut.");
-          useSetupStore.getState().setRecordingShortcut(false);
+            .setShortcutError(slot, "Couldn't save the shortcut.");
+          useSetupStore.getState().setRecordingShortcutSlot(null);
           resetLiveState();
         })
         .finally(() => {
@@ -171,12 +186,13 @@ export const useShortcutRecorder = () => {
       window.removeEventListener("keyup", handleKeyUp, true);
       window.removeEventListener("blur", handleBlur);
     };
-  }, [isRecording, cancelRecording, resetLiveState]);
+  }, [isRecording, cancelRecording, resetLiveState, slot]);
 
   return {
     shortcut,
     shortcutKeycaps: acceleratorToKeycaps(shortcut),
     isRecording,
+    isOtherRecording,
     liveModifiers,
     pendingKeycaps,
     isLocked: pendingKeycaps !== null,

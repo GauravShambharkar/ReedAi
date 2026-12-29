@@ -77,6 +77,21 @@ const popupBridge: ReedAiPopupBridge = {
       );
     };
   },
+
+  onSkip: (listener: (deltaMs: number) => void): (() => void) => {
+    const handleSkip = (
+      _event: IpcRendererEvent,
+      deltaMs: number
+    ): void => {
+      listener(deltaMs);
+    };
+
+    ipcRenderer.on(POPUP_IPC_CHANNEL.skip, handleSkip);
+
+    return () => {
+      ipcRenderer.removeListener(POPUP_IPC_CHANNEL.skip, handleSkip);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld("reedAiPopup", popupBridge);

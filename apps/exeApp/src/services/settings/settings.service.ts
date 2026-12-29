@@ -28,6 +28,18 @@ const sanitizeSettings = (raw: unknown): SetupSettings => {
       ? input.shortcut.trim()
       : null;
 
+  const skipBackShortcut =
+    typeof input.skipBackShortcut === "string" &&
+    input.skipBackShortcut.trim().length > 0
+      ? input.skipBackShortcut.trim()
+      : null;
+
+  const skipForwardShortcut =
+    typeof input.skipForwardShortcut === "string" &&
+    input.skipForwardShortcut.trim().length > 0
+      ? input.skipForwardShortcut.trim()
+      : null;
+
   const timerDisplay: TimerDisplayMode =
     input.timerDisplay === "elapsedTotal" ? "elapsedTotal" : "elapsed";
 
@@ -50,6 +62,8 @@ const sanitizeSettings = (raw: unknown): SetupSettings => {
 
   return {
     shortcut,
+    skipBackShortcut,
+    skipForwardShortcut,
     timerDisplay,
     badgePosition,
     voice,
@@ -85,7 +99,9 @@ export const loadSettings = (): SetupSettings => {
   if (settings) return settings;
 
   try {
-    const raw = fs.readFileSync(getSettingsFilePath(), "utf8");
+    const raw = fs
+      .readFileSync(getSettingsFilePath(), "utf8")
+      .replace(/^\uFEFF/, "");
     settings = sanitizeSettings(JSON.parse(raw));
   } catch {
     settings = { ...DEFAULT_SETUP_SETTINGS };

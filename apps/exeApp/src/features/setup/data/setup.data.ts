@@ -18,6 +18,8 @@ export const KOKORO_RUNTIME_DTYPE = "PyTorch CPU · 24 kHz";
 
 export const DEFAULT_SETUP_SETTINGS: SetupSettings = {
   shortcut: null,
+  skipBackShortcut: null,
+  skipForwardShortcut: null,
   timerDisplay: "elapsed",
   badgePosition: "topCenter",
   voice: KOKORO_DEFAULT_VOICE,

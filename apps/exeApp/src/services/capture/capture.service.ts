@@ -8,12 +8,19 @@ import { getRuntimeRequire } from "../runtime/runtime.util";
  * time to leave the shortcut modifiers before Ctrl+C is synthesized.
  */
 const KEY_RELEASE_DELAY_MS = 130;
+/** Extra settle window after explicitly clearing modifier state. */
+const MODIFIER_SETTLE_DELAY_MS = 45;
 const COPY_POLL_INTERVAL_MS = 25;
-const COPY_TIMEOUT_MS = 900;
+/** Time to wait for the first Ctrl+C attempt before retrying once. */
+const COPY_FIRST_ATTEMPT_TIMEOUT_MS = 750;
+/** Time to wait after the retry. Kept short so empty selections fail fast. */
+const COPY_RETRY_TIMEOUT_MS = 1_250;
+const CLIPBOARD_RESTORE_DELAYS_MS = [0, 35, 90] as const;
 const SENTINEL_PREFIX = "__REEDAI_CLIPBOARD_SENTINEL__";
 
 interface LibnutKeyboard {
   keyTap: (key: string, modifiers?: string | string[]) => void;
+  keyToggle?: (key: string, down: "down" | "up") => void;
   setKeyboardDelay?: (delayMs: number) => void;
 }
 
@@ -33,7 +40,7 @@ interface ClipboardSnapshot {
 export type CaptureFailureReason = "busy" | "empty" | "unavailable" | "failed";
 
 export type CaptureResult =
-  | { ok: true; text: string; truncated: boolean }
+  | { ok: true; text: string; truncated: boolean; warning?: string }
   | { ok: false; reason: CaptureFailureReason; message: string };
 
 class CaptureError extends Error {
@@ -59,13 +66,13 @@ const loadKeyboardHelper = (): LibnutKeyboard => {
   if (process.platform !== "win32") {
     throw new CaptureError(
       "unavailable",
-      "Automatic selection capture is currently supported on Windows."
+      "Automatic selection capture is currently supported on Windows.",
     );
   }
   try {
     const runtimeRequire = getRuntimeRequire();
     const libnut = runtimeRequire(
-      "@nut-tree-fork/libnut-win32"
+      "@nut-tree-fork/libnut-win32",
     ) as Partial<LibnutKeyboard>;
     if (typeof libnut.keyTap !== "function") {
       throw new Error("keyTap is unavailable.");
@@ -74,64 +81,121 @@ const loadKeyboardHelper = (): LibnutKeyboard => {
   } catch {
     throw new CaptureError(
       "unavailable",
-      "The keyboard helper could not be loaded."
+      "The keyboard helper could not be loaded.",
     );
   }
 };
-
-const snapshotClipboard = (): ClipboardSnapshot => ({
-  text: clipboard.readText(),
-  html: clipboard.readHTML(),
-  rtf: clipboard.readRTF(),
-  image: (() => {
-    try {
-      const image = clipboard.readImage();
-      return image && !image.isEmpty() ? image : null;
-    } catch {
-      return null;
-    }
-  })(),
-  bookmark: (() => {
-    try {
-      const bookmark = clipboard.readBookmark();
-      return bookmark && (bookmark.url || bookmark.title) ? bookmark : null;
-    } catch {
-      return null;
-    }
-  })(),
-});
 
 /**
- * Restores the clipboard formats ReedAi can safely round-trip through
- * Electron: plain text, HTML, RTF, images, and bookmark URL/title. This runs
- * in a finally block so the user's clipboard survives empty selections and
- * failures too.
+ * Snapshots every clipboard format ReedAi can round-trip through Electron.
+ * Individual format reads are guarded so a single unsupported format never
+ * aborts the capture.
  */
-const restoreClipboard = (snapshot: ClipboardSnapshot): void => {
-  try {
-    clipboard.clear();
-    const data: Electron.Data = {};
-    if (snapshot.text) data.text = snapshot.text;
-    if (snapshot.html) data.html = snapshot.html;
-    if (snapshot.rtf) data.rtf = snapshot.rtf;
-    if (snapshot.image) data.image = snapshot.image;
-    if (snapshot.bookmark) {
-      if (!data.text) data.text = snapshot.bookmark.url;
-      if (snapshot.bookmark.title) data.bookmark = snapshot.bookmark.title;
+const snapshotClipboard = (): ClipboardSnapshot => {
+  const safeRead = <T>(read: () => T, fallback: T): T => {
+    try {
+      return read();
+    } catch {
+      return fallback;
     }
-    if (Object.keys(data).length > 0) {
-      clipboard.write(data);
-    }
-  } catch (error) {
-    console.error(
-      "[capture] Could not restore clipboard:",
-      error instanceof Error ? error.message : error
-    );
+  };
+
+  const text = safeRead(() => clipboard.readText(), "");
+  const html = safeRead(() => clipboard.readHTML(), "");
+  const rtf = safeRead(() => clipboard.readRTF(), "");
+  const image = safeRead(() => {
+    const value = clipboard.readImage();
+    return value && !value.isEmpty() ? value : null;
+  }, null);
+  const bookmark = safeRead(() => {
+    const value = clipboard.readBookmark();
+    return value && (value.url || value.title) ? value : null;
+  }, null);
+
+  return { text, html, rtf, image, bookmark };
+};
+
+const writeClipboardSnapshot = (snapshot: ClipboardSnapshot): void => {
+  clipboard.clear();
+  const data: Electron.Data = {};
+  if (snapshot.text) data.text = snapshot.text;
+  if (snapshot.html) data.html = snapshot.html;
+  if (snapshot.rtf) data.rtf = snapshot.rtf;
+  if (snapshot.image) data.image = snapshot.image;
+  if (snapshot.bookmark) {
+    if (!data.text) data.text = snapshot.bookmark.url;
+    if (snapshot.bookmark.title) data.bookmark = snapshot.bookmark.title;
+  }
+  if (Object.keys(data).length > 0) {
+    clipboard.write(data);
   }
 };
 
-const waitForCopiedText = async (sentinel: string): Promise<string | null> => {
-  const deadline = Date.now() + COPY_TIMEOUT_MS;
+/**
+ * Restores the clipboard in a finally block so the user's clipboard survives
+ * empty selections and failures too. Retries once because Windows apps can
+ * briefly hold the clipboard open right after a copy.
+ */
+const restoreClipboard = async (snapshot: ClipboardSnapshot): Promise<boolean> => {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < CLIPBOARD_RESTORE_DELAYS_MS.length; attempt += 1) {
+    const waitMs = CLIPBOARD_RESTORE_DELAYS_MS[attempt];
+    if (waitMs > 0) await delay(waitMs);
+    try {
+      writeClipboardSnapshot(snapshot);
+      return true;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  console.error(
+    "[capture] Could not restore clipboard:",
+    lastError instanceof Error ? lastError.message : lastError,
+  );
+  return false;
+};
+
+/**
+ * Releases modifiers that may still be physically held from the global
+ * shortcut. Without this, the synthetic keyTap("c", ["control"]) becomes
+ * Ctrl+Shift+C (browser inspect element) or Ctrl+Alt+C in other apps.
+ */
+const releaseHeldModifiers = (keyboard: LibnutKeyboard): void => {
+  if (typeof keyboard.keyToggle !== "function") return;
+  const modifierKeys = [
+    "control",
+    "shift",
+    "alt",
+    "win",
+    "meta",
+    "command",
+    "fn",
+  ];
+  for (const key of modifierKeys) {
+    try {
+      keyboard.keyToggle(key, "up");
+    } catch {
+      // The helper throws for modifiers it does not support on this platform.
+    }
+  }
+};
+
+const triggerCopy = (keyboard: LibnutKeyboard): void => {
+  // Make sure no modifier carried over from the previous attempt either.
+  releaseHeldModifiers(keyboard);
+  keyboard.keyTap("c", ["control"]);
+};
+
+type CopyPollResult =
+  | { status: "copied"; text: string }
+  | { status: "empty" }
+  | { status: "timeout" };
+
+const waitForCopiedText = async (
+  sentinel: string,
+  timeoutMs: number,
+): Promise<CopyPollResult> => {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     let text = "";
     try {
@@ -140,18 +204,19 @@ const waitForCopiedText = async (sentinel: string): Promise<string | null> => {
       text = "";
     }
     if (text !== sentinel) {
-      return text.length > 0 ? text : null;
+      return text.length > 0 ? { status: "copied", text } : { status: "empty" };
     }
     await delay(COPY_POLL_INTERVAL_MS);
   }
-  return null;
+  return { status: "timeout" };
 };
 
 /**
  * Captures the current selection in the focused application without taking
- * focus: snapshots the clipboard, writes a sentinel, synthesizes Ctrl+C via
- * the native helper, waits for the clipboard to change, validates/sanitizes
- * the new text, and always restores the previous clipboard afterwards.
+ * focus: snapshots the clipboard, writes a sentinel, clears held shortcut
+ * modifiers, synthesizes a clean Ctrl+C via the native helper, waits for the
+ * clipboard to change (with one retry for slow apps), validates/sanitizes the
+ * new text, and always restores the previous clipboard afterwards.
  */
 export const captureSelectedText = async (): Promise<CaptureResult> => {
   if (captureInFlight) {
@@ -165,22 +230,29 @@ export const captureSelectedText = async (): Promise<CaptureResult> => {
   captureInFlight = true;
   let snapshot: ClipboardSnapshot | null = null;
   let didModifyClipboard = false;
+  let result: CaptureResult;
 
   try {
     const keyboard = loadKeyboardHelper();
     // Let physical shortcut modifiers come up before simulating Ctrl+C.
     await delay(KEY_RELEASE_DELAY_MS);
 
-    try {
-      snapshot = snapshotClipboard();
-    } catch {
-      throw new CaptureError("unavailable", "The clipboard is not available.");
-    }
+    snapshot = snapshotClipboard();
 
     const sentinel = `${SENTINEL_PREFIX}${crypto.randomUUID()}__`;
+    try {
+      clipboard.clear();
+      clipboard.writeText(sentinel);
+    } catch {
+      throw new CaptureError(
+        "unavailable",
+        "The clipboard is not available.",
+      );
+    }
     didModifyClipboard = true;
-    clipboard.clear();
-    clipboard.writeText(sentinel);
+
+    releaseHeldModifiers(keyboard);
+    await delay(MODIFIER_SETTLE_DELAY_MS);
 
     try {
       keyboard.setKeyboardDelay?.(0);
@@ -189,55 +261,90 @@ export const captureSelectedText = async (): Promise<CaptureResult> => {
     }
 
     try {
-      keyboard.keyTap("c", ["control"]);
+      triggerCopy(keyboard);
     } catch {
       throw new CaptureError(
         "unavailable",
-        "Could not send Ctrl+C to read the selection."
+        "Could not send Ctrl+C to read the selection.",
       );
     }
 
-    const copiedText = await waitForCopiedText(sentinel);
-    if (copiedText === null) {
-      return {
+    let copied = await waitForCopiedText(
+      sentinel,
+      COPY_FIRST_ATTEMPT_TIMEOUT_MS,
+    );
+
+    // Some applications update the clipboard slowly or only respond once
+    // physical shortcut keys have fully cleared. Retry once if nothing arrived.
+    if (copied.status === "timeout") {
+      try {
+        triggerCopy(keyboard);
+      } catch {
+        throw new CaptureError(
+          "unavailable",
+          "Could not send Ctrl+C to read the selection.",
+        );
+      }
+      copied = await waitForCopiedText(sentinel, COPY_RETRY_TIMEOUT_MS);
+    }
+
+    if (copied.status === "empty") {
+      result = {
         ok: false,
         reason: "empty",
         message: "No readable text was selected.",
       };
-    }
-
-    const sanitized = sanitizeText(copiedText);
-    if (!sanitized.readable || !sanitized.text) {
-      return {
+    } else if (copied.status === "timeout") {
+      result = {
         ok: false,
         reason: "empty",
-        message: "No readable text was selected.",
+        message:
+          "No readable text was selected. Select text and make sure the app allows copying.",
       };
+    } else {
+      const sanitized = sanitizeText(copied.text);
+      result =
+        sanitized.readable && sanitized.text
+          ? {
+              ok: true,
+              text: sanitized.text,
+              truncated: sanitized.truncated,
+            }
+          : {
+              ok: false,
+              reason: "empty",
+              message: "No readable text was selected.",
+            };
     }
-
-    return {
-      ok: true,
-      text: sanitized.text,
-      truncated: sanitized.truncated,
-    };
   } catch (error) {
     if (error instanceof CaptureError) {
-      return { ok: false, reason: error.reason, message: error.message };
+      result = { ok: false, reason: error.reason, message: error.message };
+    } else {
+      console.error(
+        "[capture] Selection capture failed:",
+        error instanceof Error ? error.message : error,
+      );
+      result = {
+        ok: false,
+        reason: "failed",
+        message: "Could not read the selected text.",
+      };
     }
-    console.error(
-      "[capture] Selection capture failed:",
-      error instanceof Error ? error.message : error
-    );
-    return {
-      ok: false,
-      reason: "failed",
-      message: "Could not read the selected text.",
-    };
   } finally {
     if (snapshot && didModifyClipboard) {
       // Restore only after the sentinel/copied text has been read or timed out.
-      restoreClipboard(snapshot);
+      const restored = await restoreClipboard(snapshot);
+      if (!restored) {
+        if (result.ok) {
+          result.warning =
+            "The selected text was captured, but the previous clipboard could not be restored.";
+        }
+        console.error(
+          "[capture] Clipboard restoration failed; previous clipboard may be lost.",
+        );
+      }
     }
     captureInFlight = false;
   }
+  return result;
 };

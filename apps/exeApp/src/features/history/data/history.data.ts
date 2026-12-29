@@ -9,6 +9,8 @@ export const HISTORY_LIMIT_OPTIONS: ReadonlyArray<{
   { value: 25, label: "25" },
   { value: 50, label: "50" },
   { value: 100, label: "100" },
+  { value: 250, label: "250" },
+  { value: 500, label: "500" },
 ];
 
 export const HISTORY_IPC_CHANNEL = {

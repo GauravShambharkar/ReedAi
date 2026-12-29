@@ -96,6 +96,10 @@ const config: ForgeConfig = {
     new AutoUnpackNativesPlugin({}),
     new WebpackPlugin({
       mainConfig,
+      // Development server header; packaged builds use the stricter CSP meta
+      // tag (connect-src 'none') baked into the HTML by HtmlCspPlugin.
+      devContentSecurityPolicy:
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' ws://localhost:* ws://127.0.0.1:*; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
       renderer: {
         config: rendererConfig,
         entryPoints: [

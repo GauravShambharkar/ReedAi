@@ -6,8 +6,12 @@ export type BadgePosition = "topCenter" | "bottomCenter";
 
 export type StartupMode = "autoStart" | "manual";
 
+export type ShortcutSlot = "speak" | "skipBack" | "skipForward";
+
 export interface SetupSettings {
   shortcut: string | null;
+  skipBackShortcut: string | null;
+  skipForwardShortcut: string | null;
   timerDisplay: TimerDisplayMode;
   badgePosition: BadgePosition;
   voice: string;
@@ -93,10 +97,13 @@ export interface ReedAiAppBridge extends ReedAiHistoryBridge {
   getSettings: () => Promise<SetupSettings>;
   updatePreferences: (patch: SetupPreferencePatch) => Promise<SetupSettings>;
   onSettingsChanged: (listener: (settings: SetupSettings) => void) => () => void;
-  beginShortcutCapture: () => Promise<void>;
-  cancelShortcutCapture: () => Promise<SetupSettings>;
-  setShortcut: (accelerator: string) => Promise<ShortcutUpdateResult>;
-  clearShortcut: () => Promise<ShortcutUpdateResult>;
+  beginShortcutCapture: (slot?: ShortcutSlot) => Promise<void>;
+  cancelShortcutCapture: (slot?: ShortcutSlot) => Promise<SetupSettings>;
+  setShortcut: (
+    accelerator: string,
+    slot?: ShortcutSlot
+  ) => Promise<ShortcutUpdateResult>;
+  clearShortcut: (slot?: ShortcutSlot) => Promise<ShortcutUpdateResult>;
   getModelStatus: () => Promise<ModelStatus>;
   startModelDownload: () => Promise<ModelStatus>;
   cancelModelDownload: () => Promise<ModelStatus>;

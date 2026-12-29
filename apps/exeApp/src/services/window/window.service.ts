@@ -9,6 +9,7 @@ import type {
   PopupSnapshot,
 } from "../../features/player/types/player.type";
 import { getPopupPosition } from "../../utils/display/popupPosition.util";
+import { hardenWindowContents } from "../../utils/security/hardening.util";
 import { getSettings } from "../settings/settings.service";
 
 declare const POPUP_WINDOW_WEBPACK_ENTRY: string;
@@ -82,6 +83,8 @@ const ensurePopupWindow = (): BrowserWindow => {
     roundedCorners: false,
     acceptFirstMouse: true,
     show: false,
+    // Keep the badge from ever becoming the foreground window, which would
+    // steal focus from the app whose selected text is being captured.
     focusable: true,
     webPreferences: {
       preload: POPUP_WINDOW_PRELOAD_WEBPACK_ENTRY,
@@ -110,6 +113,7 @@ const ensurePopupWindow = (): BrowserWindow => {
     sendPopupAudio(win);
   });
 
+  hardenWindowContents(win, POPUP_WINDOW_WEBPACK_ENTRY);
   win.loadURL(POPUP_WINDOW_WEBPACK_ENTRY);
   popupWindow = win;
   return win;
@@ -193,6 +197,18 @@ export const repositionPopup = (): void => {
 export const broadcastPopupPreferences = (): void => {
   if (!popupWindow || popupWindow.isDestroyed()) return;
   sendPopupPreferences(popupWindow);
+};
+
+export const sendPopupSkip = (deltaMs: number): void => {
+  if (
+    !popupWindow ||
+    popupWindow.isDestroyed() ||
+    !popupWindow.isVisible() ||
+    popupWindow.webContents.isLoading()
+  ) {
+    return;
+  }
+  popupWindow.webContents.send(POPUP_IPC_CHANNEL.skip, deltaMs);
 };
 
 export const setMainWindow = (win: BrowserWindow | null): void => {
