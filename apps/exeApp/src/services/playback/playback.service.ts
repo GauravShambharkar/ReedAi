@@ -27,6 +27,7 @@ import { getSettings } from "../settings/settings.service";
 import {
   getPopupSnapshot,
   hidePopup,
+  isPopupVisible,
   sendPopupSkip,
   setPopupAudio,
   showPopup,
@@ -131,10 +132,21 @@ export const speakSelectedText = async (): Promise<void> => {
   const muted = getPopupSnapshot().muted;
 
   setPopupAudio(null);
-  // Hide (never show) the badge before capturing. Creating or activating a
-  // ReedAi window here could steal focus from the user's selected text and
-  // make the synthetic Ctrl+C land in the wrong application.
-  hidePopup();
+  if (isPopupVisible()) {
+    // Keep an active badge rendered and update it in place instead of hiding
+    // and re-showing it for every new shortcut-triggered request.
+    showPopup(
+      createSnapshot({
+        phase: "capturing",
+        muted,
+      })
+    );
+  } else {
+    // Hide (never show) the badge before capturing. Creating or activating a
+    // ReedAi window here could steal focus from the user's selected text and
+    // make the synthetic Ctrl+C land in the wrong application.
+    hidePopup();
+  }
 
   const capture = await captureSelectedText();
   if (!isCurrentRun(token)) return;

@@ -1,4 +1,4 @@
-import { screen } from "electron";
+import { screen, type Display } from "electron";
 import { POPUP_LAYOUT } from "../../features/player/data/player.data";
 import type { BadgePosition } from "../../features/setup/types/setup.type";
 
@@ -6,6 +6,9 @@ interface PopupWindowSize {
   width: number;
   height: number;
 }
+
+export const getPopupDisplay = (): Display =>
+  screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 
 /**
  * Centers the floating badge horizontally on the display under the cursor.
@@ -20,9 +23,9 @@ export const getPopupPosition = (
   windowSize: PopupWindowSize = {
     width: POPUP_LAYOUT.windowWidthPx,
     height: POPUP_LAYOUT.windowHeightPx,
-  }
+  },
+  display: Display = getPopupDisplay()
 ): { x: number; y: number } => {
-  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const { workArea } = display;
 
   return {

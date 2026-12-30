@@ -8,7 +8,10 @@ import type {
   PopupPreferences,
   PopupSnapshot,
 } from "../../features/player/types/player.type";
-import { getPopupPosition } from "../../utils/display/popupPosition.util";
+import {
+  getPopupDisplay,
+  getPopupPosition,
+} from "../../utils/display/popupPosition.util";
 import { hardenWindowContents } from "../../utils/security/hardening.util";
 import { getSettings } from "../settings/settings.service";
 
@@ -22,6 +25,7 @@ let mainWindow: BrowserWindow | null = null;
 let createMainWindowFactory: (() => BrowserWindow) | null = null;
 let isQuitting = false;
 let popupInteractive = false;
+let lastPopupDisplayId: number | null = null;
 
 const setPopupPassthrough = (win: BrowserWindow): void => {
   try {
@@ -75,13 +79,26 @@ export const getPopupPreferences = (): PopupPreferences => {
   };
 };
 
-const positionPopup = (win: BrowserWindow): void => {
+const positionPopup = (win: BrowserWindow, force = false): void => {
+  const display = getPopupDisplay();
+  // Snapshot/phase updates on an already-visible badge must not call
+  // setPosition again: on Windows each call can round the transparent window
+  // to a slightly different pixel and make the badge drift left/right.
+  if (!force && win.isVisible() && lastPopupDisplayId === display.id) {
+    return;
+  }
+
   const bounds = win.getBounds();
-  const { x, y } = getPopupPosition(getSettings().badgePosition, {
-    width: bounds.width,
-    height: bounds.height,
-  });
+  const { x, y } = getPopupPosition(
+    getSettings().badgePosition,
+    {
+      width: bounds.width,
+      height: bounds.height,
+    },
+    display
+  );
   win.setPosition(x, y, false);
+  lastPopupDisplayId = display.id;
 };
 
 const sendPopupPreferences = (win: BrowserWindow): void => {
@@ -156,6 +173,13 @@ export const getPopupSnapshot = (): PopupSnapshot => popupSnapshot;
 
 export const getPopupAudio = (): PopupAudioPayload | null => popupAudio;
 
+export const isPopupVisible = (): boolean =>
+  Boolean(
+    popupWindow &&
+      !popupWindow.isDestroyed() &&
+      popupWindow.isVisible()
+  );
+
 /**
  * Publishes the WAV payload for the current playback. Kept on a separate IPC
  * channel so frequent lightweight snapshot updates never resend audio bytes.
@@ -194,8 +218,9 @@ export const updatePopupSnapshot = (
  */
 export const showPopup = (snapshot: PopupSnapshot): void => {
   const win = ensurePopupWindow();
+  const wasVisible = win.isVisible();
   popupSnapshot = snapshot;
-  positionPopup(win);
+  positionPopup(win, !wasVisible);
 
   if (!win.webContents.isLoading()) {
     win.webContents.send(POPUP_IPC_CHANNEL.snapshot, snapshot);
@@ -227,7 +252,7 @@ export const hidePopup = (): void => {
 
 export const repositionPopup = (): void => {
   if (popupWindow && !popupWindow.isDestroyed() && popupWindow.isVisible()) {
-    positionPopup(popupWindow);
+    positionPopup(popupWindow, true);
   }
 };
 
@@ -290,4 +315,5 @@ export const destroyPopup = (): void => {
   }
   popupWindow = null;
   popupInteractive = false;
+  lastPopupDisplayId = null;
 };
