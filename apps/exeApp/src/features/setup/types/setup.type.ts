@@ -15,6 +15,7 @@ export interface SetupSettings {
   timerDisplay: TimerDisplayMode;
   badgePosition: BadgePosition;
   voice: string;
+  speechSpeed: number;
   historyLimit: number;
   kokoroPath: string | null;
   startupMode: StartupMode;
@@ -24,6 +25,7 @@ export interface SetupPreferencePatch {
   timerDisplay?: TimerDisplayMode;
   badgePosition?: BadgePosition;
   voice?: string;
+  speechSpeed?: number;
   historyLimit?: number;
   startupMode?: StartupMode;
 }

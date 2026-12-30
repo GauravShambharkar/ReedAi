@@ -2,6 +2,7 @@ import { BadgePositionSetting } from "../badgePositionSetting/BadgePositionSetti
 import { HistoryLimitSetting } from "../historyLimitSetting/HistoryLimitSetting";
 import { ModelSetting } from "../modelSetting/ModelSetting";
 import { ShortcutSetting } from "../shortcutSetting/ShortcutSetting";
+import { SpeechSpeedSetting } from "../speechSpeedSetting/SpeechSpeedSetting";
 import { StartupModeSetting } from "../startupModeSetting/StartupModeSetting";
 import { TimerDisplaySetting } from "../timerDisplaySetting/TimerDisplaySetting";
 import { VoiceSetting } from "../voiceSetting/VoiceSetting";
@@ -25,6 +26,7 @@ export const SetupPanel = () => {
       />
       <ModelSetting />
       <VoiceSetting />
+      <SpeechSpeedSetting />
       <TimerDisplaySetting />
       <BadgePositionSetting />
       <HistoryLimitSetting />

@@ -52,6 +52,12 @@ const sanitizeSettings = (raw: unknown): SetupSettings => {
 
   const historyLimit = normalizeHistoryLimit(input.historyLimit);
 
+  const rawSpeed =
+    typeof input.speechSpeed === "number" && Number.isFinite(input.speechSpeed)
+      ? input.speechSpeed
+      : 1;
+  const speechSpeed = Math.min(1, Math.max(0.5, Math.round(rawSpeed * 100) / 100));
+
   const kokoroPath =
     typeof input.kokoroPath === "string" && input.kokoroPath.trim().length > 0
       ? path.resolve(input.kokoroPath.trim())
@@ -67,6 +73,7 @@ const sanitizeSettings = (raw: unknown): SetupSettings => {
     timerDisplay,
     badgePosition,
     voice,
+    speechSpeed,
     historyLimit,
     kokoroPath,
     startupMode,

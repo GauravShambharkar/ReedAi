@@ -8,7 +8,6 @@ import { analyzeWavPcm16, mergeWavPcm16 } from "../../shared/audio.util";
 import { splitTextIntoTtsChunks } from "../../shared/chunkText.util";
 import {
   TTS_PEAK_BUCKETS,
-  TTS_SPEED,
   getVoiceDefinition,
   normalizeVoice,
 } from "../../shared/ttsProtocol";
@@ -180,7 +179,7 @@ export const speakSelectedText = async (): Promise<void> => {
   );
 
   const chunks = splitTextIntoTtsChunks(capture.text);
-  const voice = getSettings().voice;
+  const { voice, speechSpeed } = getSettings();
   const playbackId = crypto.randomUUID();
   const wavChunks: Uint8Array[] = [];
   let totalDurationMs = 0;
@@ -195,7 +194,7 @@ export const speakSelectedText = async (): Promise<void> => {
       const speech = await synthesizeSpeech({
         text: chunkText,
         voice,
-        speed: TTS_SPEED,
+        speed: speechSpeed,
         signal,
       });
       if (!isCurrentRun(token) || signal.aborted) return;
@@ -340,7 +339,7 @@ export const previewVoice = async (
     const speech = await synthesizeSpeech({
       text: previewText,
       voice: normalized,
-      speed: TTS_SPEED,
+      speed: getSettings().speechSpeed,
       signal,
     });
     if (!isCurrentRun(token)) {

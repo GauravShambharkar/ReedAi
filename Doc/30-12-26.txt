@@ -14,5 +14,7 @@ Frontend Changes
   - Extended PopupAudioPayload (player.type.ts) and usePopupAudio.hook.ts with an ordered Web Audio chunk queue (append, gapless transition, wait-for-next-chunk, global seek across chunks).
   - Updated speakSelectedText in playback.service.ts to play chunk 0 immediately and stream remaining chunks in the background.
 
+- Added Speech speed setup (SpeechSpeedSetting.tsx, SetupSettings.speechSpeed): options 0.75x, 0.85x, 0.9x, 1x (below/up to 1x only) persisted in settings.service.ts and passed to Kokoro synthesizeSpeech in playback.service.ts so slower speeds give the chunker extra time to prepare subsequent chunks.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.

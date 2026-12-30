@@ -126,6 +126,12 @@ const handlePreferencesUpdate = (patch: unknown) => {
       nextPatch.voice = candidate.voice;
     }
     if (
+      typeof candidate.speechSpeed === "number" &&
+      Number.isFinite(candidate.speechSpeed)
+    ) {
+      nextPatch.speechSpeed = candidate.speechSpeed;
+    }
+    if (
       typeof candidate.historyLimit === "number" &&
       Number.isFinite(candidate.historyLimit)
     ) {

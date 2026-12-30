@@ -25,6 +25,7 @@ export const DEFAULT_SETUP_SETTINGS: SetupSettings = {
   timerDisplay: "elapsed",
   badgePosition: "topCenter",
   voice: KOKORO_DEFAULT_VOICE,
+  speechSpeed: 1,
   historyLimit: DEFAULT_HISTORY_LIMIT,
   kokoroPath: null,
   startupMode: "manual",
@@ -97,6 +98,16 @@ export const VOICE_CATEGORY_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "Female", label: "Female" },
   { value: "Male", label: "Male" },
+];
+
+export const SPEECH_SPEED_OPTIONS: ReadonlyArray<{
+  value: string;
+  label: string;
+}> = [
+  { value: "0.75", label: "0.75x" },
+  { value: "0.85", label: "0.85x" },
+  { value: "0.9", label: "0.9x" },
+  { value: "1", label: "1x" },
 ];
 
 export const MIN_MUTATION_SPINNER_MS = 1_500;

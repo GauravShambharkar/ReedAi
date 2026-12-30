@@ -11,6 +11,7 @@ export const useSetupPreference = () => {
   const timerDisplay = useSetupStore((state) => state.settings.timerDisplay);
   const badgePosition = useSetupStore((state) => state.settings.badgePosition);
   const voice = useSetupStore((state) => state.settings.voice);
+  const speechSpeed = useSetupStore((state) => state.settings.speechSpeed);
   const historyLimit = useSetupStore((state) => state.settings.historyLimit);
   const startupMode = useSetupStore((state) => state.settings.startupMode);
 
@@ -53,6 +54,13 @@ export const useSetupPreference = () => {
     [updatePreference]
   );
 
+  const setSpeechSpeed = useCallback(
+    (value: number): void => {
+      void updatePreference({ speechSpeed: value });
+    },
+    [updatePreference]
+  );
+
   const setHistoryLimit = useCallback(
     (value: number): void => {
       void updatePreference({ historyLimit: value });
@@ -71,11 +79,13 @@ export const useSetupPreference = () => {
     timerDisplay,
     badgePosition,
     voice,
+    speechSpeed,
     historyLimit,
     startupMode,
     setTimerDisplay,
     setBadgePosition,
     setVoice,
+    setSpeechSpeed,
     setHistoryLimit,
     setStartupMode,
   };
