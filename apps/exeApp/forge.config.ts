@@ -75,18 +75,18 @@ const config: ForgeConfig = {
     asar: true,
     name: 'ReedAi',
     executableName: 'ReedAi',
-    icon: './public/reedAi.ico',
+    icon: './public/appIcon.ico',
     extraResource: [
-      './public/reedAi.png',
+      './public/appIcon.png',
+      './public/appIcon.ico',
       './public/reedAiTray.png',
-      './public/reedAi.ico',
       keyboardRuntimeResource,
     ],
   },
   rebuildConfig: {},
   makers: [
     new MakerSquirrel({
-      setupIcon: './public/reedAi.ico',
+      setupIcon: './public/appIcon.ico',
     }),
     new MakerZIP({}, ['darwin']),
     new MakerRpm({}),

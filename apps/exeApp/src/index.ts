@@ -48,7 +48,7 @@ let isQuitting = false;
 let shutdownComplete = false;
 
 const getWindowIconPath = (): string =>
-  getAssetPath(process.platform === "win32" ? "reedAi.ico" : "reedAi.png");
+  getAssetPath(process.platform === "win32" ? "appIcon.ico" : "appIcon.png");
 
 const createWindow = (): BrowserWindow => {
   const mainWindow = new BrowserWindow({
@@ -107,7 +107,7 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(() => {
     // ReedAi needs no browser permissions; deny every permission request.
     session.defaultSession.setPermissionRequestHandler(
-      (_webContents, _permission, callback) => callback(false)
+      (_webContents, _permission, callback) => callback(false),
     );
     session.defaultSession.setPermissionCheckHandler(() => false);
 
@@ -139,12 +139,9 @@ if (!gotSingleInstanceLock) {
     if (!openedHidden) {
       openMainWindow();
     }
-    createTray(
-      () => {
-        app.quit();
-      },
-      triggerSpeak
-    );
+    createTray(() => {
+      app.quit();
+    }, triggerSpeak);
 
     app.on("activate", () => {
       focusMainWindow();

@@ -4,9 +4,9 @@ ReedAi is a private, local text-to-speech desktop app. Select text in any applic
 
 The desktop app lives in `apps/exeApp` (Electron + React + TypeScript). It includes:
 
-- Global shortcut capture with keycap-style recording UI (`speak`, `skip back -5s`, `skip forward +5s`).
-- Selected-text capture through clipboard copy and restore (`Ctrl+C` via a native keyboard helper on Windows).
-- A floating, always-on-top playback badge with waveform scrubber, play/pause, skip ±5s, close, and keyboard controls (`Space`, `←`, `→`, `Esc`).
+- Global shortcut capture with keycap-style recording UI (`speak`, `skip back -5s`, `skip forward +5s`). Supports modifier combinations, `Alt` shortcuts, and `F1`–`F24` keys; conflicts are checked with Electron's `globalShortcut`, and `Ctrl+C` is reserved for normal copying.
+- System-wide selected-text capture through clipboard copy and restore (`Ctrl+C` simulated by a native keyboard helper on Windows). Held modifiers are released before copying so browser inspect shortcuts (such as `Ctrl+Shift+C`) are not triggered, and the previous clipboard is restored afterward.
+- A floating, always-on-top playback badge with a right-to-left scrolling waveform scrubber, play/pause, skip ±5s, close, and keyboard controls (`Space`, `←`, `→`, `Esc`). The transparent area around the badge is click-through so content underneath remains clickable.
 - Local speech generation through a self-managed **Kokoro-FastAPI v0.11.0** runtime (no Docker, no manual terminal, no system Python).
 - Voice selection and preview (28 English voices, shown only when more than one is available), timer display, badge position, history limit, and launch-at-login settings.
 - Speech history in a scrollable panel with on-demand audio playback in the same floating badge.
@@ -82,13 +82,14 @@ Settings live in `%APPDATA%\ReedAi\settings.json`. History (when enabled) is sto
 - **Port 8880 already in use** — close the other application using `127.0.0.1:8880` and retry. ReedAi only replaces a stale process recorded in its own `logs/runtime.json`.
 - **Engine does not become ready** — inspect `logs/server.log` and `logs/install.log`. The first start loads the model and can take 15–30 seconds on CPU. If the engine exits repeatedly, the setup panel shows an error; retry after checking the log tail.
 - **Install dependency failure on Windows** — ReedAi patches the upstream `pyproject.toml` in its private copy to request `misaki[en,ko,zh]` instead of `misaki[en,ja,ko,zh]` so `pyopenjtalk` is not built from source. Japanese voices are therefore intentionally not offered. Re-downloading from a clean runtime restores this patched copy.
-- **Shortcut does nothing** — confirm the shortcut was saved without an inline conflict error, check that another app has not claimed it, and make sure ReedAi is still running in the tray. Skip-back/skip-forward shortcuts only act while the floating badge is showing active playback.
-- **Selection capture fails** — automatic capture is Windows-only and simulates `Ctrl+C` in the focused app. Some elevated windows or apps that block copy cannot be captured; copy the text and use the tray's **Speak selected text** action as a fallback.
+- **Shortcut does nothing** — confirm the shortcut was saved without an inline conflict error, check that another app has not claimed it, and make sure ReedAi is still running in the tray. Hardware `Fn` keys cannot be bound by Electron; use a combination or `F1`–`F24` instead. Skip-back/skip-forward shortcuts only act while the floating badge is showing active playback.
+- **Selection capture fails** — automatic capture is Windows-only and simulates `Ctrl+C` in the focused app. Some elevated windows or apps that block copy cannot be captured; copy the text and use the tray's **Speak selected text** action as a fallback. The previous clipboard is restored after capture; if another app locks the clipboard, ReedAi may briefly log a restore warning.
 - **No sound / module errors** — check that the badge is not muted, the selected voice exists in `/v1/audio/voices`, and `server.log` shows no synthesis error. A model that fails verification must be re-downloaded.
 
 ## Known limitations
 
 - Windows-first: automatic selected-text capture and the bundled Python runtime are implemented for Windows x64; the native keyboard helper is not packaged for macOS/Linux.
+- Hardware `Fn` keys are not exposed to Electron's global shortcut API; use `Alt`/`Ctrl`/`Shift`/`Win` combinations or `F1`–`F24`. Reserved system shortcuts and shortcuts already claimed by other apps are rejected inline.
 - CPU-only PyTorch runtime (`USE_GPU=false`); first synthesis after engine start is slower while the model warms up.
 - English voices only (28 US/UK voices); Japanese and other language packs are omitted to avoid building extra native dependencies.
 - Single fixed model (Kokoro-82M v1.0) and fixed speed (`1.0`); no custom server port or GPU selection in the UI.

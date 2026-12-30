@@ -11,7 +11,7 @@ export const createTray = (
   if (tray && !tray.isDestroyed()) return tray;
 
   const icon = nativeImage.createFromPath(
-    getAssetPath(process.platform === "win32" ? "reedAi.ico" : "reedAiTray.png")
+    getAssetPath(process.platform === "win32" ? "appIcon.ico" : "reedAiTray.png")
   );
   const nextTray = new Tray(icon);
   nextTray.setToolTip("ReedAi");

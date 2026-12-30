@@ -56,6 +56,8 @@ export interface ReedAiPopupBridge {
   getPreferences: () => Promise<PopupPreferences>;
   onPreferences: (listener: (preferences: PopupPreferences) => void) => () => void;
   onSkip: (listener: (deltaMs: number) => void) => () => void;
+  /** Toggles OS-level mouse hit testing for the visible badge area. */
+  setMouseEvents: (interactive: boolean) => void;
 }
 
 declare global {

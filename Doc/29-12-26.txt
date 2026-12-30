@@ -33,3 +33,13 @@ Verification
 - Built and verified out/make/ReedAi Setup 1.0.0.exe via npm run make -w exeapp (exit 0).
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
 - Confirmed Kokoro-FastAPI runs locally without Docker via <kokoroRoot>\.venv\Scripts\python.exe -m uvicorn api.src.main:app --host 127.0.0.1 --port 8880 (cwd: <kokoroRoot>\Kokoro-FastAPI).
+
+Capture, Shortcut, Waveform, and Badge Click-Through Pass
+- Capture (services/capture/capture.service.ts, services/playback/playback.service.ts): releases held physical modifiers before simulating Ctrl+C so browser Ctrl+Shift+C inspect shortcuts are not triggered; hides the badge until capture succeeds; retries copy timeout once; snapshots/restores clipboard formats (text/html/rtf/image/bookmark) with three restore passes and surfaces restore warnings without failing playback.
+- Shortcuts (services/shortcut/shortcut.service.ts, features/setup/utils/setup/setup.util.ts, ShortcutSetting.tsx): validates accelerator syntax, rejects reserved Ctrl+C and duplicate ReedAi slots, probes availability through Electron globalShortcut register/unregister, supports Alt and F1-F24 combinations, and shows an explicit inline error for unsupported hardware Fn key events.
+- Settings (services/settings/settings.service.ts): tolerates a UTF-8 BOM when loading settings.json.
+- Waveform (features/player/hooks/player/useWaveformScrubber.hook.ts): playing animation now scrolls the peak/live-band pattern horizontally from right to left (~30fps); paused/idle waveform remains static and dragging still seeks.
+- Badge click-through (window.service.ts, ipc.service.ts, popupPreload.ts, PopupWindow.tsx, player.data.ts, player.type.ts): popup starts with OS-level ignore-mouse-events + forwarded mousemove; renderer enables interactions only while the pointer is inside the visible badge bounds and restores click-through on leave/blur/hide. Transparent shadow padding around and below the badge no longer blocks clicks in the app underneath.
+- Docs: updated README.md feature, troubleshooting, and limitations notes for system-wide capture, shortcut validation/Alt/Fn behavior, scrolling waveform, and click-through badge hit testing.
+- Verification: `npm run make -w exeapp` succeeded after closing running packaged instances, producing apps/exeApp/out/make/ReedAi Setup 1.0.0.exe (NSIS x64) via Electron Forge package + electron-builder.
+- UI polish: added global dark-themed scrollbar styling in apps/exeApp/src/index.css (thin rounded white/14% thumb with hover/active states, transparent track/corner, no arrow buttons, dark color-scheme); rebuilt installer successfully with npm run make -w exeapp.

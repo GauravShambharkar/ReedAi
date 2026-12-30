@@ -54,6 +54,7 @@ import {
   hidePopup,
   repositionPopup,
   sendToMainWindow,
+  setPopupMouseEvents,
   updatePopupSnapshot,
 } from "../window/window.service";
 
@@ -162,6 +163,9 @@ export const registerIpcHandlers = (): void => {
   ipcMain.handle(POPUP_IPC_CHANNEL.getPreferences, () => getPopupPreferences());
   ipcMain.on(POPUP_IPC_CHANNEL.command, (_event, command: PopupCommand) =>
     handlePopupCommand(command)
+  );
+  ipcMain.on(POPUP_IPC_CHANNEL.mouseEvents, (_event, interactive: unknown) =>
+    setPopupMouseEvents(interactive === true)
   );
 
   ipcMain.handle(SETUP_IPC_CHANNEL.getSettings, () => getSettings());

@@ -20,4 +20,5 @@ export const POPUP_IPC_CHANNEL = {
   getPreferences: "popup:getPreferences",
   preferences: "popup:preferences",
   skip: "popup:skip",
+  mouseEvents: "popup:setMouseEvents",
 } as const;

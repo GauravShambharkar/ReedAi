@@ -24,7 +24,7 @@ export const Keycap = ({
   return (
     <span
       className={cn(
-        "inline-flex h-[34px] shrink-0 items-center justify-center rounded-[11px] p-[3px] leading-none select-none",
+        "inline-flex h-[34px] shrink-0 items-center justify-center rounded-[8px] p-[4px] leading-none select-none",
         ghost
           ? "border border-dashed border-blue-300/30 bg-blue-500/[0.04]"
           : pressed
@@ -35,7 +35,7 @@ export const Keycap = ({
     >
       <span
         className={cn(
-          "flex h-full min-w-[26px] items-center justify-center rounded-[8px] px-2 text-[12px] font-semibold tracking-[0.01em] whitespace-nowrap",
+          "flex h-full min-w-[26px] items-center justify-center rounded-[6px] px-2 text-[12px] font-semibold tracking-[0.01em] whitespace-nowrap",
           ghost
             ? "text-blue-200/50"
             : pressed

@@ -12,7 +12,9 @@ const CANVAS_HEIGHT = 18;
 const BAR_WIDTH = 2;
 const BAR_GAP = 2;
 const BAR_MIN_HEIGHT = 2;
-const FRAME_INTERVAL_MS = 50;
+const FRAME_INTERVAL_MS = 33;
+/** Time for the scrolling pattern to travel one bar from right to left. */
+const SCROLL_MS_PER_BAR = 90;
 
 const FALLBACK_PEAKS = [
   0.32, 0.48, 0.7, 0.86, 0.62, 0.9, 0.55, 0.38, 0.66, 0.92, 0.74, 0.45,
@@ -31,17 +33,36 @@ const samplePeaks = (peaks: number[], progress: number): number[] => {
   });
 };
 
-const createActiveLevels = (
+const sampleWrapped = (source: number[], position: number): number => {
+  const length = source.length;
+  if (length === 0) return 0.35;
+
+  const wrapped = ((position % length) + length) % length;
+  const lower = Math.floor(wrapped);
+  const upper = (lower + 1) % length;
+  const fraction = wrapped - lower;
+  return (
+    (source[lower] ?? 0.35) * (1 - fraction) +
+    (source[upper] ?? 0.35) * fraction
+  );
+};
+
+const sampleScrollingPeaks = (
   peaks: number[],
   progress: number,
-  elapsedMs: number
+  scrollBars: number
 ): number[] => {
-  const base = samplePeaks(peaks, progress);
+  const source = peaks.length > 0 ? peaks : FALLBACK_PEAKS;
+  const cursor = clamp(progress, 0, 1) * (source.length - 1);
+  const step = Math.max(1, Math.floor(source.length / 36));
+  const center = (BAR_COUNT - 1) / 2;
 
-  return base.map((value, index) => {
-    const waveA = 0.62 + 0.28 * Math.sin(elapsedMs / 110 + index * 1.17);
-    const waveB = 0.14 * Math.sin(elapsedMs / 63 + index * 2.31 + 0.7);
-    return clamp(value * waveA + waveB * value, 0.12, 0.96);
+  return Array.from({ length: BAR_COUNT }, (_, index) => {
+    const sampled = sampleWrapped(
+      source,
+      cursor + (index - center + scrollBars) * step
+    );
+    return clamp(sampled, 0.12, 0.95);
   });
 };
 
@@ -60,12 +81,30 @@ const normalizeLiveBands = (bands: number[]): number[] => {
   });
 };
 
+const createScrollingLevels = (
+  peaks: number[],
+  progress: number,
+  elapsedMs: number,
+  liveBands: number[]
+): number[] => {
+  // Positive offset moves each bar's sample toward the right neighbour, so
+  // the visible pattern travels horizontally from right to left.
+  const scrollBars = elapsedMs / SCROLL_MS_PER_BAR;
+  const peakLevels = sampleScrollingPeaks(peaks, progress, scrollBars);
+  const bands = normalizeLiveBands(liveBands);
+
+  return peakLevels.map((peakLevel, index) => {
+    if (bands.length === 0) return peakLevel;
+    const liveLevel = sampleWrapped(bands, index + scrollBars);
+    return clamp(peakLevel * 0.55 + liveLevel * 0.6, 0.12, 0.96);
+  });
+};
+
 export const useWaveformScrubber = () => {
   const phase = usePlayerStore((state) => state.snapshot.phase);
   const peaks = usePlayerStore((state) => state.snapshot.peaks);
   const positionMs = usePlayerStore((state) => state.snapshot.positionMs);
   const durationMs = usePlayerStore((state) => state.snapshot.durationMs);
-  const liveBands = usePlayerStore((state) => state.liveBands);
   const isScrubbing = usePlayerStore((state) => state.isScrubbing);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -91,12 +130,6 @@ export const useWaveformScrubber = () => {
   useEffect(() => {
     if (!isActive) return;
 
-    const live = normalizeLiveBands(liveBands);
-    if (live.length > 0) {
-      setActiveLevels(live);
-      return;
-    }
-
     let frameId = 0;
     let lastUpdate = 0;
     const startedAt = performance.now();
@@ -104,14 +137,19 @@ export const useWaveformScrubber = () => {
     const loop = (now: number): void => {
       if (now - lastUpdate >= FRAME_INTERVAL_MS) {
         lastUpdate = now;
-        const current = usePlayerStore.getState().snapshot;
+        const state = usePlayerStore.getState();
+        const current = state.snapshot;
         const currentProgress = getProgress(
           current.positionMs,
           current.durationMs
         );
-        const sourcePeaks = current.peaks.length > 0 ? current.peaks : peaks;
         setActiveLevels(
-          createActiveLevels(sourcePeaks, currentProgress, now - startedAt)
+          createScrollingLevels(
+            current.peaks,
+            currentProgress,
+            now - startedAt,
+            state.liveBands
+          )
         );
       }
       frameId = requestAnimationFrame(loop);
@@ -119,7 +157,7 @@ export const useWaveformScrubber = () => {
 
     frameId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frameId);
-  }, [isActive, liveBands, peaks]);
+  }, [isActive]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

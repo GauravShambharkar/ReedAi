@@ -21,6 +21,37 @@ let popupAudio: PopupAudioPayload | null = null;
 let mainWindow: BrowserWindow | null = null;
 let createMainWindowFactory: (() => BrowserWindow) | null = null;
 let isQuitting = false;
+let popupInteractive = false;
+
+const setPopupPassthrough = (win: BrowserWindow): void => {
+  try {
+    win.setIgnoreMouseEvents(true, { forward: true });
+  } catch {
+    // Window may be in the middle of being destroyed.
+  }
+};
+
+/**
+ * Transparent regions of the popup must pass clicks through to the app below.
+ * The renderer enables hit testing only while the pointer is over the badge.
+ */
+export const setPopupMouseEvents = (interactive: boolean): void => {
+  if (
+    !popupWindow ||
+    popupWindow.isDestroyed() ||
+    !popupWindow.isVisible() ||
+    popupInteractive === interactive
+  ) {
+    return;
+  }
+
+  popupInteractive = interactive;
+  try {
+    popupWindow.setIgnoreMouseEvents(!interactive, { forward: true });
+  } catch {
+    popupInteractive = false;
+  }
+};
 
 function createIdleSnapshot(): PopupSnapshot {
   return {
@@ -98,6 +129,8 @@ const ensurePopupWindow = (): BrowserWindow => {
 
   win.setAlwaysOnTop(true, "screen-saver");
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  popupInteractive = false;
+  setPopupPassthrough(win);
 
   win.on("close", (event) => {
     if (!isQuitting) {
@@ -174,14 +207,18 @@ export const showPopup = (snapshot: PopupSnapshot): void => {
     return;
   }
 
+  popupInteractive = false;
+  setPopupPassthrough(win);
   win.showInactive();
 };
 
 export const hidePopup = (): void => {
   popupSnapshot = createIdleSnapshot();
   popupAudio = null;
+  popupInteractive = false;
   if (!popupWindow || popupWindow.isDestroyed()) return;
 
+  setPopupPassthrough(popupWindow);
   if (!popupWindow.webContents.isLoading()) {
     popupWindow.webContents.send(POPUP_IPC_CHANNEL.snapshot, popupSnapshot);
   }
@@ -252,4 +289,5 @@ export const destroyPopup = (): void => {
     popupWindow.destroy();
   }
   popupWindow = null;
+  popupInteractive = false;
 };

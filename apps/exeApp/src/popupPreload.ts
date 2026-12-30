@@ -92,6 +92,10 @@ const popupBridge: ReedAiPopupBridge = {
       ipcRenderer.removeListener(POPUP_IPC_CHANNEL.skip, handleSkip);
     };
   },
+
+  setMouseEvents: (interactive: boolean): void => {
+    ipcRenderer.send(POPUP_IPC_CHANNEL.mouseEvents, interactive);
+  },
 };
 
 contextBridge.exposeInMainWorld("reedAiPopup", popupBridge);

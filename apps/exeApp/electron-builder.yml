@@ -4,7 +4,7 @@ directories:
   output: out/make
 win:
   target: nsis
-  icon: public/reedAi.ico
+  icon: public/appIcon.ico
   executableName: ReedAi
 nsis:
   oneClick: false
@@ -15,6 +15,6 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: ReedAi
   runAfterFinish: true
-  installerIcon: public/reedAi.ico
-  uninstallerIcon: public/reedAi.ico
+  installerIcon: public/appIcon.ico
+  uninstallerIcon: public/appIcon.ico
   artifactName: ReedAi Setup ${version}.${ext}

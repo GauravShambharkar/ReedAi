@@ -52,7 +52,7 @@ export const ShortcutSetting = ({
           <Keycap key={`${label}-${index}`} pressed>
             {label}
           </Keycap>
-        ))
+        )),
       );
     }
 
@@ -83,7 +83,7 @@ export const ShortcutSetting = ({
       return withSeparators(
         shortcutKeycaps.map((label, index) => (
           <Keycap key={`${label}-${index}`}>{label}</Keycap>
-        ))
+        )),
       );
     }
 
@@ -113,7 +113,7 @@ export const ShortcutSetting = ({
               "inline-flex h-11 min-w-[210px] cursor-pointer items-center justify-center gap-1 rounded-xl border px-3 shadow-[inset_0_2px_6px_rgba(0,0,0,0.55)] transition-[border-color,background-color] duration-150 focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none disabled:cursor-default",
               isRecording || isLocked
                 ? "border-white/25 bg-[#0b0b0e]"
-                : "border-white/10 bg-[#0b0b0e] hover:border-white/20 hover:bg-[#101014]"
+                : "border-white/10 bg-[#0b0b0e] hover:border-white/20 hover:bg-[#101014]",
             )}
           >
             {renderKeycaps()}
