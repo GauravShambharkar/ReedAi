@@ -31,6 +31,9 @@ export interface PopupAudioPayload {
   wavBytes: Uint8Array;
   durationMs: number;
   peaks: number[];
+  chunkIndex?: number;
+  isLastChunk?: boolean;
+  append?: boolean;
 }
 
 export interface PopupPreferences {

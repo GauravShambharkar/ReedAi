@@ -3,6 +3,8 @@ import {
   KOKORO_MODEL_TOTAL_BYTES,
   KOKORO_REPO_TAG,
   TTS_DEFAULT_VOICE,
+  type TtsLanguage,
+  type TtsVoiceGender,
 } from "../../../shared/ttsProtocol";
 import type {
   BadgePosition,
@@ -82,6 +84,19 @@ export const STARTUP_MODE_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "autoStart", label: "Auto start" },
   { value: "manual", label: "Manual" },
+];
+
+export const LANGUAGE_OPTIONS: ReadonlyArray<{
+  value: TtsLanguage;
+  label: string;
+}> = [{ value: "en", label: "English" }];
+
+export const VOICE_CATEGORY_OPTIONS: ReadonlyArray<{
+  value: TtsVoiceGender;
+  label: string;
+}> = [
+  { value: "Female", label: "Female" },
+  { value: "Male", label: "Male" },
 ];
 
 export const MIN_MUTATION_SPINNER_MS = 1_500;

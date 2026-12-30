@@ -4,7 +4,8 @@ import type {
 } from "../../features/history/types/history.type";
 import type { PopupSnapshot } from "../../features/player/types/player.type";
 import type { VoicePreviewResult } from "../../features/setup/types/setup.type";
-import { analyzeWavPcm16 } from "../../shared/audio.util";
+import { analyzeWavPcm16, mergeWavPcm16 } from "../../shared/audio.util";
+import { splitTextIntoTtsChunks } from "../../shared/chunkText.util";
 import {
   TTS_PEAK_BUCKETS,
   TTS_SPEED,
@@ -31,6 +32,7 @@ import {
   sendPopupSkip,
   setPopupAudio,
   showPopup,
+  updatePopupSnapshot,
 } from "../window/window.service";
 
 const createSnapshot = (patch: Partial<PopupSnapshot>): PopupSnapshot => ({
@@ -177,31 +179,102 @@ export const speakSelectedText = async (): Promise<void> => {
     })
   );
 
-  let speech: SynthesizedSpeech;
+  const chunks = splitTextIntoTtsChunks(capture.text);
+  const voice = getSettings().voice;
+  const playbackId = crypto.randomUUID();
+  const wavChunks: Uint8Array[] = [];
+  let totalDurationMs = 0;
+  let combinedPeaks: number[] = [];
+  let lastSpeech: SynthesizedSpeech | null = null;
+
   try {
-    speech = await synthesizeSpeech({
-      text: capture.text,
-      voice: getSettings().voice,
-      speed: TTS_SPEED,
-      signal,
-    });
+    for (let index = 0; index < chunks.length; index += 1) {
+      const chunkText = chunks[index];
+      if (!chunkText) continue;
+
+      const speech = await synthesizeSpeech({
+        text: chunkText,
+        voice,
+        speed: TTS_SPEED,
+        signal,
+      });
+      if (!isCurrentRun(token) || signal.aborted) return;
+
+      lastSpeech = speech;
+      wavChunks.push(speech.wavBytes);
+      totalDurationMs += speech.durationMs;
+      combinedPeaks =
+        index === 0 ? speech.peaks : [...combinedPeaks, ...speech.peaks];
+      const isLastChunk = index === chunks.length - 1;
+
+      if (index === 0) {
+        const currentMuted = getPopupSnapshot().muted;
+        setPopupAudio({
+          playbackId,
+          requestId: speech.requestId,
+          mimeType: "audio/wav",
+          wavBytes: speech.wavBytes,
+          durationMs: totalDurationMs,
+          peaks: combinedPeaks,
+          chunkIndex: 0,
+          isLastChunk,
+          append: false,
+        });
+        showPopup(
+          createSnapshot({
+            phase: "playing",
+            peaks: combinedPeaks,
+            durationMs: totalDurationMs,
+            positionMs: 0,
+            muted: currentMuted,
+            voice: speech.voice,
+            truncated: capture.truncated,
+            playbackId,
+          })
+        );
+      } else {
+        setPopupAudio({
+          playbackId,
+          requestId: speech.requestId,
+          mimeType: "audio/wav",
+          wavBytes: speech.wavBytes,
+          durationMs: totalDurationMs,
+          peaks: combinedPeaks,
+          chunkIndex: index,
+          isLastChunk,
+          append: true,
+        });
+        updatePopupSnapshot((current) =>
+          current.playbackId === playbackId
+            ? {
+                ...current,
+                durationMs: totalDurationMs,
+                peaks: combinedPeaks,
+              }
+            : current
+        );
+      }
+    }
   } catch (error) {
     if (!isCurrentRun(token) || signal.aborted) return;
     if (error instanceof KokoroError && error.code === "ABORTED") return;
-    showFailure(getFailurePhase(error), getSpeakableError(error));
+    if (wavChunks.length === 0) {
+      showFailure(getFailurePhase(error), getSpeakableError(error));
+    }
     return;
   }
 
-  if (!isCurrentRun(token)) return;
+  if (!isCurrentRun(token) || !lastSpeech || wavChunks.length === 0) return;
 
   try {
+    const mergedWav = mergeWavPcm16(wavChunks);
     saveHistoryEntry({
       text: capture.text,
-      voice: speech.voice,
-      speed: speech.speed,
-      durationMs: speech.durationMs,
-      sampleRate: speech.sampleRate,
-      wavBytes: speech.wavBytes,
+      voice: lastSpeech.voice,
+      speed: lastSpeech.speed,
+      durationMs: totalDurationMs,
+      sampleRate: lastSpeech.sampleRate,
+      wavBytes: mergedWav,
       truncated: capture.truncated,
     });
   } catch (error) {
@@ -211,28 +284,6 @@ export const speakSelectedText = async (): Promise<void> => {
       getKokoroErrorMessage(error)
     );
   }
-
-  const currentMuted = getPopupSnapshot().muted;
-  setPopupAudio({
-    playbackId: speech.requestId,
-    requestId: speech.requestId,
-    mimeType: "audio/wav",
-    wavBytes: speech.wavBytes,
-    durationMs: speech.durationMs,
-    peaks: speech.peaks,
-  });
-  showPopup(
-    createSnapshot({
-      phase: "playing",
-      peaks: speech.peaks,
-      durationMs: speech.durationMs,
-      positionMs: 0,
-      muted: currentMuted,
-      voice: speech.voice,
-      truncated: capture.truncated,
-      playbackId: speech.requestId,
-    })
-  );
 };
 
 /** Plays a stored history WAV in the same floating badge. */
@@ -282,11 +333,12 @@ export const previewVoice = async (
   }
 
   const definition = getVoiceDefinition(normalized);
+  const previewText = `Hello! This is a preview of the ${definition?.name ?? normalized} voice.`;
   const { token, signal } = beginRun();
 
   try {
     const speech = await synthesizeSpeech({
-      text: `Hello! This is a preview of the ${definition?.name ?? normalized} voice.`,
+      text: previewText,
       voice: normalized,
       speed: TTS_SPEED,
       signal,

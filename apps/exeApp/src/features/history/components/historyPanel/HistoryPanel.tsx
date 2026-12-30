@@ -24,7 +24,8 @@ const getExcerpt = (text: string): string => {
 
 const getVoiceLabel = (voiceId: string): string => {
   const definition = getVoiceDefinition(voiceId);
-  return definition ? `${definition.name} (${definition.language})` : voiceId;
+  if (!definition) return voiceId;
+  return `${definition.name} (${definition.language})`;
 };
 
 /**

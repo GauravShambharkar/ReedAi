@@ -1,0 +1,18 @@
+Date: 30-12-26
+Session: Gender-icon voice categorization and per-voice preview list
+
+Frontend Changes
+- Removed Hindi language support and LanguageSetting from SetupPanel (English-only voices).
+- Updated VoiceSetting (apps/exeApp/src/features/setup/components/voiceSetting/VoiceSetting.tsx):
+  - Added Female / Male gender icon toggle buttons (TbGenderFemale / TbGenderMale, icon-only) to categorize English voices.
+  - Selecting a gender opens the voice list filtered to that gender, with a small play icon beside each voice so users can preview and pick any voice directly.
+- Added getVoicesFor helper in apps/exeApp/src/shared/ttsProtocol.ts to return all voices for a given language and gender.
+
+- Added chunked sentence-by-sentence TTS synthesis & queued playback:
+  - Added splitTextIntoTtsChunks in apps/exeApp/src/shared/chunkText.util.ts (short ~120-char first chunk for fast time-to-first-audio, ~260-char subsequent chunks).
+  - Added mergeWavPcm16 in apps/exeApp/src/shared/audio.util.ts to combine chunked WAVs into a single history entry.
+  - Extended PopupAudioPayload (player.type.ts) and usePopupAudio.hook.ts with an ordered Web Audio chunk queue (append, gapless transition, wait-for-next-chunk, global seek across chunks).
+  - Updated speakSelectedText in playback.service.ts to play chunk 0 immediately and stream remaining chunks in the background.
+
+Verification
+- Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.

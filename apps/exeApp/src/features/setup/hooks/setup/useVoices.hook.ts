@@ -10,7 +10,7 @@ export const useVoices = () => {
   const voice = useSetupStore((state) => state.settings.voice);
   const modelState = useSetupStore((state) => state.modelStatus.state);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
-  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [previewingVoice, setPreviewingVoice] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,29 +34,34 @@ export const useVoices = () => {
 
   const isModelReady = modelState === "ready";
 
-  const preview = useCallback(async (): Promise<void> => {
-    const bridge = window.reedAiApp;
-    if (!bridge || !isModelReady || isPreviewing) return;
+  const preview = useCallback(
+    async (targetVoice?: string): Promise<void> => {
+      const bridge = window.reedAiApp;
+      const requestedVoice = targetVoice ?? voice;
+      if (!bridge || !isModelReady || previewingVoice !== null) return;
 
-    setIsPreviewing(true);
-    setPreviewError(null);
-    try {
-      const result = await bridge.previewVoice(voice);
-      if (!result.ok) {
-        setPreviewError(result.error ?? "Couldn't preview this voice.");
+      setPreviewingVoice(requestedVoice);
+      setPreviewError(null);
+      try {
+        const result = await bridge.previewVoice(requestedVoice);
+        if (!result.ok) {
+          setPreviewError(result.error ?? "Couldn't preview this voice.");
+        }
+      } catch {
+        setPreviewError("Couldn't preview this voice.");
+      } finally {
+        setPreviewingVoice(null);
       }
-    } catch {
-      setPreviewError("Couldn't preview this voice.");
-    } finally {
-      setIsPreviewing(false);
-    }
-  }, [voice, isModelReady, isPreviewing]);
+    },
+    [voice, isModelReady, previewingVoice]
+  );
 
   return {
     voice,
     voices,
     isModelReady,
-    isPreviewing,
+    isPreviewing: previewingVoice !== null,
+    previewingVoice,
     previewError,
     preview,
     clearPreviewError: () => setPreviewError(null),

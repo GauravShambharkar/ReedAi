@@ -209,3 +209,67 @@ export const analyzeWavPcm16 = (
     peaks: computePeaks(samples, bucketCount),
   };
 };
+
+/**
+ * Concatenates multiple 16-bit PCM WAV buffers (same sample rate & channels)
+ * into a single valid WAV file for history storage.
+ */
+export const mergeWavPcm16 = (wavList: ReadonlyArray<Uint8Array>): Uint8Array => {
+  if (wavList.length === 0) return new Uint8Array(0);
+  if (wavList.length === 1) return wavList[0] ?? new Uint8Array(0);
+
+  const dataSlices: Uint8Array[] = [];
+  let sampleRate = 24_000;
+  let channels = 1;
+  let bitsPerSample = 16;
+  let totalDataBytes = 0;
+
+  for (let i = 0; i < wavList.length; i += 1) {
+    const bytes = wavList[i];
+    if (!bytes || bytes.byteLength < WAV_HEADER_BYTES) continue;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const fmt = findChunk(view, "fmt ");
+    const data = findChunk(view, "data");
+    if (!fmt || !data || data.size <= 0) continue;
+
+    if (i === 0 && fmt.size >= 16) {
+      channels = view.getUint16(fmt.offset + 2, true);
+      sampleRate = view.getUint32(fmt.offset + 4, true);
+      bitsPerSample = view.getUint16(fmt.offset + 14, true);
+    }
+
+    const slice = bytes.subarray(data.offset, data.offset + data.size);
+    dataSlices.push(slice);
+    totalDataBytes += slice.byteLength;
+  }
+
+  if (dataSlices.length === 0) return wavList[0] ?? new Uint8Array(0);
+
+  const bytesPerSample = bitsPerSample / 8;
+  const blockAlign = channels * bytesPerSample;
+  const byteRate = sampleRate * blockAlign;
+  const output = new Uint8Array(WAV_HEADER_BYTES + totalDataBytes);
+  const outView = new DataView(output.buffer);
+
+  writeAscii(outView, 0, "RIFF");
+  outView.setUint32(4, 36 + totalDataBytes, true);
+  writeAscii(outView, 8, "WAVE");
+  writeAscii(outView, 12, "fmt ");
+  outView.setUint32(16, 16, true);
+  outView.setUint16(20, 1, true);
+  outView.setUint16(22, channels, true);
+  outView.setUint32(24, sampleRate, true);
+  outView.setUint32(28, byteRate, true);
+  outView.setUint16(32, blockAlign, true);
+  outView.setUint16(34, bitsPerSample, true);
+  writeAscii(outView, 36, "data");
+  outView.setUint32(40, totalDataBytes, true);
+
+  let writeOffset = WAV_HEADER_BYTES;
+  for (const slice of dataSlices) {
+    output.set(slice, writeOffset);
+    writeOffset += slice.byteLength;
+  }
+
+  return output;
+};

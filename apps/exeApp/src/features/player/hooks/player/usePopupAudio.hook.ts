@@ -32,10 +32,10 @@ const toUint8Array = (raw: unknown): Uint8Array => {
 };
 
 /**
- * Decodes and plays the WAV payload delivered over IPC using Web Audio API
- * (AudioContext + AudioBufferSourceNode + AnalyserNode). This avoids Blob URL
- * and HTMLAudioElement state/header quirks in Electron while providing live
- * frequency bands and accurate seeking.
+ * Decodes and plays WAV payloads delivered over IPC using Web Audio API.
+ * Supports both single-buffer playback and chunked streaming (append: true)
+ * so multi-sentence selections start speaking immediately on chunk 0 while
+ * subsequent chunks are decoded and queued seamlessly.
  */
 export const usePopupAudio = (): void => {
   useEffect(() => {
@@ -49,11 +49,15 @@ export const usePopupAudio = (): void => {
     let analyser: AnalyserNode | null = null;
     let gainNode: GainNode | null = null;
     let sourceNode: AudioBufferSourceNode | null = null;
-    let audioBuffer: AudioBuffer | null = null;
     let frequencyData: Uint8Array<ArrayBuffer> | null = null;
 
+    let chunks: AudioBuffer[] = [];
+    let currentChunkIndex = 0;
+    let isLastChunkLoaded = true;
+    let waitingForNextChunk = false;
+
     let isPlaying = false;
-    let offsetSec = 0;
+    let chunkOffsetSec = 0;
     let startedAtCtxTime = 0;
     let rafId = 0;
     let lastBandsUpdate = 0;
@@ -100,11 +104,38 @@ export const usePopupAudio = (): void => {
       }
     };
 
+    const getChunkStartSec = (index: number): number => {
+      let total = 0;
+      for (let i = 0; i < index && i < chunks.length; i += 1) {
+        total += chunks[i]?.duration ?? 0;
+      }
+      return total;
+    };
+
+    const getTotalDurationSec = (): number =>
+      chunks.reduce((sum, buf) => sum + buf.duration, 0);
+
     const getCurrentTimeSec = (): number => {
-      if (!isPlaying || !audioContext) return offsetSec;
+      const base = getChunkStartSec(currentChunkIndex);
+      if (!isPlaying || !audioContext) return base + chunkOffsetSec;
       const elapsed = Math.max(0, audioContext.currentTime - startedAtCtxTime);
-      const duration = audioBuffer?.duration ?? Infinity;
-      return Math.min(duration, offsetSec + elapsed);
+      const chunkDur = chunks[currentChunkIndex]?.duration ?? 0;
+      return base + Math.min(chunkDur, chunkOffsetSec + elapsed);
+    };
+
+    const resolvePosition = (
+      globalSec: number
+    ): { index: number; offsetSec: number } => {
+      if (chunks.length === 0) return { index: 0, offsetSec: 0 };
+      let remaining = Math.max(0, globalSec);
+      for (let i = 0; i < chunks.length; i += 1) {
+        const dur = chunks[i]?.duration ?? 0;
+        if (remaining < dur || i === chunks.length - 1) {
+          return { index: i, offsetSec: Math.min(remaining, dur) };
+        }
+        remaining -= dur;
+      }
+      return { index: 0, offsetSec: 0 };
     };
 
     const publishBands = (now: number): void => {
@@ -153,12 +184,14 @@ export const usePopupAudio = (): void => {
         .reportPlaybackError("Could not play the audio.");
     };
 
-    const startFrom = (seconds: number): void => {
+    const startChunk = (index: number, offsetInChunkSec: number): void => {
       const ctx = ensureGraph();
-      if (!ctx || !analyser || !gainNode || !audioBuffer) return;
+      const buffer = chunks[index];
+      if (!ctx || !analyser || !gainNode || !buffer) return;
 
       stopSourceNode();
       stopRaf();
+      waitingForNextChunk = false;
 
       if (ctx.state === "suspended") {
         void ctx.resume().catch(ignore);
@@ -166,15 +199,17 @@ export const usePopupAudio = (): void => {
 
       gainNode.gain.value = usePlayerStore.getState().snapshot.muted ? 0 : 1;
 
-      const duration = audioBuffer.duration;
       const startSec =
-        seconds >= duration ? 0 : Math.max(0, Math.min(seconds, duration));
+        offsetInChunkSec >= buffer.duration
+          ? 0
+          : Math.max(0, Math.min(offsetInChunkSec, buffer.duration));
 
       const node = ctx.createBufferSource();
-      node.buffer = audioBuffer;
+      node.buffer = buffer;
       node.connect(analyser);
 
-      offsetSec = startSec;
+      currentChunkIndex = index;
+      chunkOffsetSec = startSec;
       startedAtCtxTime = ctx.currentTime;
       isPlaying = true;
       sourceNode = node;
@@ -184,7 +219,23 @@ export const usePopupAudio = (): void => {
         sourceNode = null;
         isPlaying = false;
         stopRaf();
-        offsetSec = audioBuffer?.duration ?? 0;
+
+        const nextIndex = index + 1;
+        if (nextIndex < chunks.length) {
+          startChunk(nextIndex, 0);
+          return;
+        }
+
+        if (!isLastChunkLoaded) {
+          currentChunkIndex = nextIndex;
+          chunkOffsetSec = 0;
+          waitingForNextChunk = true;
+          usePlayerStore.getState().setLiveBands([]);
+          return;
+        }
+
+        currentChunkIndex = index;
+        chunkOffsetSec = buffer.duration;
         usePlayerStore.getState().setLiveBands([]);
         usePlayerStore.getState().finishPlaybackFromAudio();
       };
@@ -199,13 +250,24 @@ export const usePopupAudio = (): void => {
       }
     };
 
+    const startFromGlobalSec = (seconds: number): void => {
+      if (chunks.length === 0) return;
+      const total = getTotalDurationSec();
+      const clamped = seconds >= total ? 0 : Math.max(0, seconds);
+      const { index, offsetSec } = resolvePosition(clamped);
+      startChunk(index, offsetSec);
+    };
+
     const unload = (): void => {
       loadGeneration += 1;
       stopRaf();
       stopSourceNode();
-      audioBuffer = null;
+      chunks = [];
+      currentChunkIndex = 0;
+      chunkOffsetSec = 0;
+      isLastChunkLoaded = true;
+      waitingForNextChunk = false;
       loadedPlaybackId = null;
-      offsetSec = 0;
       usePlayerStore.getState().setLiveBands([]);
     };
 
@@ -217,14 +279,13 @@ export const usePopupAudio = (): void => {
         unload();
         return;
       }
-      if (loadedPlaybackId === payload.playbackId && audioBuffer) return;
 
-      const myGeneration = ++loadGeneration;
-      stopRaf();
-      stopSourceNode();
-      audioBuffer = null;
-      loadedPlaybackId = payload.playbackId;
-      offsetSec = 0;
+      const isAppend =
+        Boolean(payload.append) && loadedPlaybackId === payload.playbackId;
+
+      if (!isAppend && loadedPlaybackId === payload.playbackId && chunks.length > 0) {
+        return;
+      }
 
       const ctx = ensureGraph();
       if (!ctx) {
@@ -238,18 +299,36 @@ export const usePopupAudio = (): void => {
         return;
       }
 
+      if (!isAppend) {
+        loadGeneration += 1;
+        stopRaf();
+        stopSourceNode();
+        chunks = [];
+        currentChunkIndex = 0;
+        chunkOffsetSec = 0;
+        waitingForNextChunk = false;
+        loadedPlaybackId = payload.playbackId;
+      }
+
+      isLastChunkLoaded = payload.isLastChunk ?? true;
+      const myGeneration = loadGeneration;
+
       try {
         const bufferCopy = bytes.slice().buffer;
         const decoded = await ctx.decodeAudioData(bufferCopy);
         if (!active || myGeneration !== loadGeneration) return;
 
-        audioBuffer = decoded;
+        chunks.push(decoded);
+
         const snapshot = usePlayerStore.getState().snapshot;
-        if (
+        const shouldPlay =
           snapshot.phase === "playing" &&
-          (snapshot.playbackId === payload.playbackId || !snapshot.playbackId)
-        ) {
-          startFrom(snapshot.positionMs / 1000);
+          (snapshot.playbackId === payload.playbackId || !snapshot.playbackId);
+
+        if (!isAppend && shouldPlay) {
+          startFromGlobalSec(snapshot.positionMs / 1000);
+        } else if (isAppend && waitingForNextChunk && shouldPlay) {
+          startChunk(currentChunkIndex, 0);
         }
       } catch (error) {
         if (!active || myGeneration !== loadGeneration) return;
@@ -259,21 +338,28 @@ export const usePopupAudio = (): void => {
 
     const controller: PlayerAudioController = {
       play: (positionMs) => {
-        if (!audioBuffer) return;
-        startFrom(Math.max(0, positionMs) / 1000);
+        if (chunks.length === 0) return;
+        startFromGlobalSec(Math.max(0, positionMs) / 1000);
       },
       pause: () => {
+        waitingForNextChunk = false;
         if (!isPlaying) return;
-        offsetSec = getCurrentTimeSec();
+        const globalSec = getCurrentTimeSec();
+        const { index, offsetSec } = resolvePosition(globalSec);
+        currentChunkIndex = index;
+        chunkOffsetSec = offsetSec;
         stopSourceNode();
         stopRaf();
       },
       seek: (positionMs) => {
-        const duration = audioBuffer?.duration ?? Infinity;
-        const targetSec = Math.max(0, Math.min(positionMs / 1000, duration));
-        offsetSec = targetSec;
-        if (isPlaying) {
-          startFrom(targetSec);
+        if (chunks.length === 0) return;
+        const total = getTotalDurationSec();
+        const targetSec = Math.max(0, Math.min(positionMs / 1000, total));
+        const { index, offsetSec } = resolvePosition(targetSec);
+        currentChunkIndex = index;
+        chunkOffsetSec = offsetSec;
+        if (isPlaying || waitingForNextChunk) {
+          startChunk(index, offsetSec);
         }
       },
       setMuted: (muted) => {
@@ -282,9 +368,11 @@ export const usePopupAudio = (): void => {
         }
       },
       stop: () => {
+        waitingForNextChunk = false;
         stopRaf();
         stopSourceNode();
-        offsetSec = 0;
+        currentChunkIndex = 0;
+        chunkOffsetSec = 0;
         usePlayerStore.getState().setLiveBands([]);
       },
     };
@@ -320,10 +408,10 @@ export const usePopupAudio = (): void => {
         (previousSnapshot.phase !== "playing" ||
           previousSnapshot.playbackId !== snapshot.playbackId) &&
         loadedPlaybackId === snapshot.playbackId &&
-        audioBuffer &&
+        chunks.length > 0 &&
         !isPlaying
       ) {
-        startFrom(snapshot.positionMs / 1000);
+        startFromGlobalSec(snapshot.positionMs / 1000);
       }
     });
 

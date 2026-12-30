@@ -67,11 +67,17 @@ export const TTS_PEAK_BUCKETS = 300;
 export const TTS_VOICE_LANGUAGES = ["en-us", "en-gb"] as const;
 export type TtsVoiceLanguage = (typeof TTS_VOICE_LANGUAGES)[number];
 
+export const TTS_LANGUAGES = ["en"] as const;
+export type TtsLanguage = (typeof TTS_LANGUAGES)[number];
+
+export const TTS_VOICE_GENDERS = ["Female", "Male"] as const;
+export type TtsVoiceGender = (typeof TTS_VOICE_GENDERS)[number];
+
 export interface TtsVoiceDefinition {
   id: string;
   name: string;
   language: TtsVoiceLanguage;
-  gender: "Female" | "Male";
+  gender: TtsVoiceGender;
   quality: "A" | "B" | "C" | "D";
 }
 
@@ -107,7 +113,21 @@ export const TTS_ENGLISH_VOICES: ReadonlyArray<TtsVoiceDefinition> = [
   { id: "bm_fable", name: "Fable", language: "en-gb", gender: "Male", quality: "B" },
 ];
 
-const VOICE_IDS = new Set(TTS_ENGLISH_VOICES.map((voice) => voice.id));
+export const TTS_VOICES: ReadonlyArray<TtsVoiceDefinition> = [
+  ...TTS_ENGLISH_VOICES,
+];
+
+const DEFAULT_VOICE_BY_LANGUAGE_GENDER: Record<
+  TtsLanguage,
+  Record<TtsVoiceGender, string>
+> = {
+  en: {
+    Female: "af_heart",
+    Male: "am_michael",
+  },
+};
+
+const VOICE_IDS = new Set(TTS_VOICES.map((voice) => voice.id));
 
 export const isSupportedVoice = (voice: unknown): voice is string =>
   typeof voice === "string" && VOICE_IDS.has(voice);
@@ -118,7 +138,25 @@ export const normalizeVoice = (voice: unknown): string =>
 export const getVoiceDefinition = (
   id: string
 ): TtsVoiceDefinition | undefined =>
-  TTS_ENGLISH_VOICES.find((voice) => voice.id === id);
+  TTS_VOICES.find((voice) => voice.id === id);
 
-export const describeVoice = (voice: TtsVoiceDefinition): string =>
-  `${voice.language === "en-us" ? "US" : "UK"} ${voice.gender.toLowerCase()} · grade ${voice.quality}`;
+export const getVoiceLanguage = (): TtsLanguage => "en";
+
+export const getVoiceGender = (voiceId: string): TtsVoiceGender =>
+  getVoiceDefinition(voiceId)?.gender ?? "Female";
+
+export const getDefaultVoiceFor = (
+  language: TtsLanguage,
+  gender: TtsVoiceGender
+): string => DEFAULT_VOICE_BY_LANGUAGE_GENDER[language][gender];
+
+export const getVoicesFor = (
+  _language: TtsLanguage,
+  gender: TtsVoiceGender
+): TtsVoiceDefinition[] =>
+  TTS_VOICES.filter((voice) => voice.gender === gender);
+
+export const describeVoice = (voice: TtsVoiceDefinition): string => {
+  const region = voice.language === "en-us" ? "US" : "UK";
+  return `${region} ${voice.gender.toLowerCase()} · grade ${voice.quality}`;
+};
