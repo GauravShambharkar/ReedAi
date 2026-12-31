@@ -47,5 +47,9 @@ Main Process / Services Changes
 
 - Added ./src/services/kokoro/onnxWorker.mjs to forge.config.ts extraResource so packaged builds find resources/onnxWorker.mjs.
 
+- Fixed packaged ONNX worker startup:
+  - Added stageOnnxRuntime() in forge.config.ts to bundle onnxWorker.mjs alongside kokoro-js, @huggingface/transformers, and onnxruntime-node (and their dependencies) in resources/onnx-runtime.
+  - Updated resolveWorkerPath() and startWorkerInternal() in kokoro.service.ts to use resources/onnx-runtime/onnxWorker.mjs and reject if the worker exits before becoming ready.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.

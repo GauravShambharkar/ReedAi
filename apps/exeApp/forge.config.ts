@@ -70,6 +70,66 @@ const stageKeyboardRuntime = (): string => {
 
 const keyboardRuntimeResource = stageKeyboardRuntime();
 
+const copyPackageTree = (
+  packageName: string,
+  destinationRoot: string,
+  visited = new Set<string>(),
+): void => {
+  if (visited.has(packageName)) return;
+  visited.add(packageName);
+
+  let source: string;
+  try {
+    source = resolveInstalledPackageDir(packageName);
+  } catch {
+    return;
+  }
+
+  copyPackage(packageName, destinationRoot);
+
+  try {
+    const pkgJson = JSON.parse(
+      fs.readFileSync(path.join(source, 'package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string>; optionalDependencies?: Record<string, string> };
+
+    for (const dep of Object.keys(pkgJson.dependencies ?? {})) {
+      copyPackageTree(dep, destinationRoot, visited);
+    }
+    for (const dep of Object.keys(pkgJson.optionalDependencies ?? {})) {
+      copyPackageTree(dep, destinationRoot, visited);
+    }
+  } catch {
+    // Ignore malformed package.json
+  }
+};
+
+const ONNX_RUNTIME_STAGE_DIR = path.join(RUNTIME_STAGE_PARENT, 'onnx-runtime');
+
+/**
+ * Stages onnxWorker.mjs alongside kokoro-js, @huggingface/transformers, and
+ * onnxruntime-node in resources/onnx-runtime so utilityProcess.fork() can
+ * resolve ESM imports outside app.asar in packaged builds.
+ */
+const stageOnnxRuntime = (): string => {
+  fs.rmSync(ONNX_RUNTIME_STAGE_DIR, { recursive: true, force: true });
+  fs.mkdirSync(ONNX_RUNTIME_STAGE_DIR, { recursive: true });
+
+  const nodeModulesRoot = path.join(ONNX_RUNTIME_STAGE_DIR, 'node_modules');
+  const visited = new Set<string>();
+  copyPackageTree('kokoro-js', nodeModulesRoot, visited);
+  copyPackageTree('@huggingface/transformers', nodeModulesRoot, visited);
+  copyPackageTree('onnxruntime-node', nodeModulesRoot, visited);
+
+  fs.copyFileSync(
+    path.join(APP_ROOT, 'src', 'services', 'kokoro', 'onnxWorker.mjs'),
+    path.join(ONNX_RUNTIME_STAGE_DIR, 'onnxWorker.mjs'),
+  );
+
+  return ONNX_RUNTIME_STAGE_DIR;
+};
+
+const onnxRuntimeResource = stageOnnxRuntime();
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
@@ -80,7 +140,7 @@ const config: ForgeConfig = {
       './public/appIcon.png',
       './public/appIcon.ico',
       './public/reedAiTray.png',
-      './src/services/kokoro/onnxWorker.mjs',
+      onnxRuntimeResource,
       keyboardRuntimeResource,
     ],
   },
