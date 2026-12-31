@@ -14,12 +14,13 @@ const geistMono = localFont({
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-instrument-sans",
-  weight: ["500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "ReadAloud - Why Read When You Can Listen!!",
-  description: "Convert textual content into your preferred audio or language.",
+  title: "ReedAi — Select text. Press once. Hear it anywhere.",
+  description:
+    "ReedAi reads selected text aloud from any Windows app with local Kokoro voices. No cloud, no accounts, no monthly limits.",
 };
 
 export default function RootLayout({
@@ -29,7 +30,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} ${instrumentSans.variable} antialiased`}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSans.variable} antialiased`}
+      >
         {children}
       </body>
     </html>

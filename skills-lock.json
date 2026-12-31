@@ -20,6 +20,13 @@
       "skillPath": "skills/improve-animations/SKILL.md",
       "source": "emilkowalski/skills",
       "sourceType": "github"
+    },
+    "ruido": {
+      "commit": "4bcc90e46ebe73608e23296359945b289d641cab",
+      "computedHash": "6a10f49826d8c757bfa5d4bc8e1562340e68b2496d3d50f5d0cf0f4f9fb6bbda",
+      "skillPath": "skills/ruido/SKILL.md",
+      "source": "AnaArsonist/ruido",
+      "sourceType": "github"
     }
   },
   "version": 2

@@ -7,12 +7,74 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #111827;
+  --background: #09090b;
+  --foreground: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  background-color: var(--background);
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--background);
   color: var(--foreground);
+}
+
+::selection {
+  background-color: rgba(36, 65, 224, 0.45);
+  color: #ffffff;
+}
+
+@keyframes wave-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1.12);
+  }
+}
+
+.wave-bar-active {
+  animation: wave-pulse 850ms ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.step-item {
+  animation: step-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.feature-wave-bar {
+  transition: transform 180ms ease;
+}
+
+.feature-card:hover .feature-wave-bar {
+  animation: wave-pulse 900ms ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .wave-bar-active,
+  .step-item,
+  .feature-card:hover .feature-wave-bar {
+    animation: none;
+  }
 }
