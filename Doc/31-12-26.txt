@@ -22,5 +22,10 @@ Main Process / Services Changes
 
 - Reduced ControlDock shadow fall (0_8px_20px / 0_2px_6px) in ControlDock.tsx so the drop shadow does not clip at the 144px popup window edge.
 
+- Integrated native ONNX (kokoro-js + @huggingface/transformers + onnxruntime-node):
+  - Added apps/exeApp/src/services/kokoro/onnxWorker.mjs running in Electron utilityProcess.fork(...) with KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "cpu" }) and startup warm-up.
+  - Updated apps/exeApp/src/shared/ttsProtocol.ts and apps/exeApp/src/services/kokoro/kokoro.service.ts to download the ~92 MB q8 ONNX model + voices directly from Hugging Face (no Python, no PyTorch, no uvicorn server).
+  - Added onnxWorker.mjs to forge.config.ts extraResource.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.

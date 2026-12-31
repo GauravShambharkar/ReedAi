@@ -1,6 +1,38 @@
-export const KOKORO_SERVER_HOST = "127.0.0.1";
+export const KOKORO_ONNX_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
+export const KOKORO_ONNX_HF_BASE = `https://huggingface.co/${KOKORO_ONNX_MODEL_ID}/resolve/main`;
+
+export interface KokoroOnnxFile {
+  /** Path relative to <modelsDir>/onnx-community/Kokoro-82M-v1.0-ONNX. */
+  path: string;
+  url: string;
+  /** Approximate expected size in bytes for progress UI. */
+  size: number;
+}
+
+export const KOKORO_ONNX_CORE_FILES: ReadonlyArray<KokoroOnnxFile> = [
+  {
+    path: "config.json",
+    url: `${KOKORO_ONNX_HF_BASE}/config.json`,
+    size: 2_351,
+  },
+  {
+    path: "tokenizer.json",
+    url: `${KOKORO_ONNX_HF_BASE}/tokenizer.json`,
+    size: 3_497,
+  },
+  {
+    path: "tokenizer_config.json",
+    url: `${KOKORO_ONNX_HF_BASE}/tokenizer_config.json`,
+    size: 113,
+  },
+  {
+    path: "onnx/model_quantized.onnx",
+    url: `${KOKORO_ONNX_HF_BASE}/onnx/model_quantized.onnx`,
+    size: 92_361_116,
+  },
+];
 export const KOKORO_SERVER_PORT = 8880;
-export const KOKORO_SERVER_URL = `http://${KOKORO_SERVER_HOST}:${KOKORO_SERVER_PORT}`;
+export const KOKORO_SERVER_URL = `http://127.0.0.1:${KOKORO_SERVER_PORT}`;
 export const KOKORO_API_VERSION = "v0.11.0";
 
 /** Upstream Kokoro-FastAPI release pin used for the bundled runtime. */
