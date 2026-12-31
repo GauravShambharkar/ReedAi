@@ -70,22 +70,12 @@ const stageKeyboardRuntime = (): string => {
 
 const keyboardRuntimeResource = stageKeyboardRuntime();
 
-const SKIPPED_ONNX_PACKAGES = new Set([
-  'onnxruntime-web',
-  'sharp',
-]);
-
 const copyPackageTree = (
   packageName: string,
   destinationRoot: string,
   visited = new Set<string>(),
 ): void => {
-  if (
-    visited.has(packageName) ||
-    SKIPPED_ONNX_PACKAGES.has(packageName) ||
-    packageName.startsWith('@img/') ||
-    packageName.startsWith('@types/')
-  ) {
+  if (visited.has(packageName) || packageName.startsWith('@types/')) {
     return;
   }
   visited.add(packageName);
