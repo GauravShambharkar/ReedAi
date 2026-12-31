@@ -55,5 +55,9 @@ Main Process / Services Changes
 
 - Pruned non-win32/x64 onnxruntime-node prebuilds and browser-only .wasm files in forge.config.ts stageOnnxRuntime() to reduce installer and installed size.
 
+- Skipped onnxruntime-web, sharp, @img/*, @types/*, CUDA/TensorRT DLLs, and nested kokoro-js/node_modules in forge.config.ts stageOnnxRuntime().
+
+- Fixed ERR_MODULE_NOT_FOUND in forge.config.ts (removed SKIPPED_ONNX_PACKAGES so runtime ESM imports resolve) and made ONNX worker startup errors short and readable in kokoro.service.ts.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
