@@ -70,12 +70,24 @@ const stageKeyboardRuntime = (): string => {
 
 const keyboardRuntimeResource = stageKeyboardRuntime();
 
+const SKIPPED_ONNX_PACKAGES = new Set([
+  'onnxruntime-web',
+  'sharp',
+]);
+
 const copyPackageTree = (
   packageName: string,
   destinationRoot: string,
   visited = new Set<string>(),
 ): void => {
-  if (visited.has(packageName)) return;
+  if (
+    visited.has(packageName) ||
+    SKIPPED_ONNX_PACKAGES.has(packageName) ||
+    packageName.startsWith('@img/') ||
+    packageName.startsWith('@types/')
+  ) {
+    return;
+  }
   visited.add(packageName);
 
   let source: string;
@@ -135,8 +147,21 @@ const stageOnnxRuntime = (): string => {
           fs.rmSync(path.join(winDir, archDir), { recursive: true, force: true });
         }
       }
+      const x64Dir = path.join(winDir, 'x64');
+      if (fs.existsSync(x64Dir)) {
+        for (const file of fs.readdirSync(x64Dir)) {
+          if (file.includes('cuda') || file.includes('tensorrt')) {
+            fs.rmSync(path.join(x64Dir, file), { force: true });
+          }
+        }
+      }
     }
   }
+
+  fs.rmSync(path.join(nodeModulesRoot, 'kokoro-js', 'node_modules'), {
+    recursive: true,
+    force: true,
+  });
 
   const transformersDistDir = path.join(nodeModulesRoot, '@huggingface', 'transformers', 'dist');
   if (fs.existsSync(transformersDistDir)) {
