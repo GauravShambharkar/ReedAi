@@ -1,3 +1,4 @@
+import { play } from "@anaarsonist/ruido";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSetupStore } from "../../store/setup.store";
 import type { SetupSettings, ShortcutSlot } from "../../types/setup.type";
@@ -99,6 +100,7 @@ export const useShortcutRecorder = (slot: ShortcutSlot = "speak") => {
 
       if (event.repeat || pendingRef.current) return;
 
+      void play("tap");
       const modifiers = getHeldModifierLabels(event);
 
       if (event.key === "Escape") {
@@ -126,6 +128,7 @@ export const useShortcutRecorder = (slot: ShortcutSlot = "speak") => {
 
       if (!result.accelerator) {
         if (result.error) {
+          void play("error");
           useSetupStore.getState().setShortcutError(slot, result.error);
         }
         return;
@@ -143,6 +146,7 @@ export const useShortcutRecorder = (slot: ShortcutSlot = "speak") => {
       void bridge
         .setShortcut(result.accelerator, slot)
         .then((response) => {
+          void play(response.ok ? "success" : "error");
           useSetupStore.getState().applySettings(response.settings);
           useSetupStore.getState().setShortcutError(slot, response.error);
           useSetupStore.getState().setRecordingShortcutSlot(null);

@@ -111,7 +111,8 @@ export const useWaveformScrubber = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const draggingRef = useRef(false);
 
-  const isActive = phase === "playing";
+  const hasLiveAudio = usePlayerStore((state) => state.liveBands.length > 0);
+  const isActive = phase === "playing" && hasLiveAudio;
   const isDimmed = !isActive;
   const canScrub = !isTransportDisabled(phase) && durationMs > 0;
   const progress = getProgress(positionMs, durationMs);
@@ -258,6 +259,7 @@ export const useWaveformScrubber = () => {
   return {
     containerRef,
     canvasRef,
+    isActive,
     canScrub,
     isScrubbing,
     durationMs,

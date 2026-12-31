@@ -101,6 +101,7 @@ export const ShortcutSetting = ({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            data-ruido="tap"
             onClick={() => void startRecording()}
             disabled={isRecording || isOtherRecording || isLocked}
             aria-label={

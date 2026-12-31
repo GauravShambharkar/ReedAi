@@ -114,6 +114,7 @@ export const VoiceSetting = () => {
                 <button
                   key={value}
                   type="button"
+                  data-ruido="select"
                   aria-label={`${label} voices`}
                   aria-pressed={isSelected}
                   title={label}
@@ -174,6 +175,7 @@ export const VoiceSetting = () => {
                       <div
                         key={option.id}
                         role="option"
+                        data-ruido="select"
                         aria-selected={isSelected}
                         tabIndex={0}
                         onClick={() => handleVoiceSelect(option.id)}

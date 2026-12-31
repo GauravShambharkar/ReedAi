@@ -37,8 +37,10 @@ export const encodeWavPcm16 = (
 
   let offset = WAV_HEADER_BYTES;
   for (let index = 0; index < samples.length; index += 1) {
-    const sample = Math.max(-1, Math.min(1, samples[index] ?? 0));
-    const int16 = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7fff);
+    const raw = samples[index] ?? 0;
+    const sample = Number.isFinite(raw) ? Math.max(-1, Math.min(1, raw)) : 0;
+    const int16 =
+      sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7fff);
     view.setInt16(offset, int16, true);
     offset += bytesPerSample;
   }

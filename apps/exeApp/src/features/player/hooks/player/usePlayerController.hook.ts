@@ -1,3 +1,4 @@
+import { play } from "@anaarsonist/ruido";
 import { useEffect } from "react";
 import { usePlayerStore } from "../../store/player.store";
 import { usePopupAudio } from "./usePopupAudio.hook";
@@ -84,4 +85,11 @@ export const usePlayerController = (): void => {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  const phase = usePlayerStore((state) => state.snapshot.phase);
+  useEffect(() => {
+    if (phase === "error" || phase === "modelMissing") {
+      void play("error");
+    }
+  }, [phase]);
 };

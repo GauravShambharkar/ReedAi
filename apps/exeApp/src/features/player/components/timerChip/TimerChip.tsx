@@ -18,13 +18,16 @@ export const TimerChip = () => {
       role="status"
       aria-live="polite"
       className={cn(
-        "relative z-20 flex h-[26px] min-w-[52px] max-w-[264px] items-center justify-center rounded-full border px-1.5 text-[14px] leading-none font-medium tracking-[-0.01em] tabular-nums shadow-[0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)]",
+        "relative z-20 flex items-center justify-center rounded-full border shadow-[0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)]",
         isErrorTone
-          ? "border-red-500/30 bg-[#160b0d]/95 text-red-100"
-          : "border-white/10 bg-[#0b0b0d]/95 text-white",
+          ? "min-h-[26px] max-w-[280px] border-red-500/30 bg-[#160b0d]/95 px-2.5 py-1 text-center text-[12px] leading-snug font-medium text-red-100"
+          : "h-[26px] min-w-[52px] max-w-[264px] border-white/10 bg-[#0b0b0d]/95 px-1.5 text-[12px] leading-none font-medium tracking-[-0.01em] text-white tabular-nums",
       )}
     >
-      <span title={label} className="truncate">
+      <span
+        title={label}
+        className={isErrorTone ? "whitespace-normal break-words" : "truncate"}
+      >
         {label}
       </span>
     </div>

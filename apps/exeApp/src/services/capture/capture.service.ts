@@ -1,4 +1,5 @@
 import { clipboard, type NativeImage } from "electron";
+import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import { sanitizeText } from "../../shared/text.util";
 import { getRuntimeRequire } from "../runtime/runtime.util";
@@ -74,16 +75,37 @@ const loadKeyboardHelper = (): LibnutKeyboard => {
     const libnut = runtimeRequire(
       "@nut-tree-fork/libnut-win32",
     ) as Partial<LibnutKeyboard>;
-    if (typeof libnut.keyTap !== "function") {
-      throw new Error("keyTap is unavailable.");
+    if (typeof libnut.keyTap === "function") {
+      return libnut as LibnutKeyboard;
     }
-    return libnut as LibnutKeyboard;
-  } catch {
-    throw new CaptureError(
-      "unavailable",
-      "The keyboard helper could not be loaded.",
+  } catch (error) {
+    console.warn(
+      "[capture] libnut unavailable, using PowerShell SendKeys fallback:",
+      error instanceof Error ? error.message : error
     );
   }
+
+  return {
+    keyTap: (key: string, modifiers?: string | string[]) => {
+      const mods = Array.isArray(modifiers)
+        ? modifiers
+        : modifiers
+          ? [modifiers]
+          : [];
+      if (key.toLowerCase() === "c" && mods.includes("control")) {
+        execFile(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "(New-Object -ComObject WScript.Shell).SendKeys('^c')",
+          ],
+          { windowsHide: true }
+        );
+      }
+    },
+  };
 };
 
 /**

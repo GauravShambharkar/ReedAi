@@ -61,6 +61,13 @@ export const usePopupAudio = (): void => {
     let startedAtCtxTime = 0;
     let rafId = 0;
     let lastBandsUpdate = 0;
+    let decodeQueue: Promise<void> = Promise.resolve();
+
+    const enqueuePayload = (payload: PopupAudioPayload | null): void => {
+      decodeQueue = decodeQueue
+        .then(() => loadPayload(payload))
+        .catch(ignore);
+    };
 
     const ensureGraph = (): AudioContext | null => {
       if (audioContext && analyser && gainNode) return audioContext;
@@ -336,7 +343,7 @@ export const usePopupAudio = (): void => {
 
         if (!isAppend && shouldPlay) {
           startFromGlobalSec(snapshot.positionMs / 1000);
-        } else if (isAppend && waitingForNextChunk && shouldPlay) {
+        } else if (isAppend && waitingForNextChunk && snapshot.phase === "playing") {
           startChunk(currentChunkIndex, 0);
         }
       } catch (error) {
@@ -427,12 +434,12 @@ export const usePopupAudio = (): void => {
     bridge
       .getAudio()
       .then((payload) => {
-        if (active) void loadPayload(payload);
+        if (active) enqueuePayload(payload);
       })
       .catch(ignore);
 
     const unsubscribeAudio = bridge.onAudio((payload) => {
-      void loadPayload(payload);
+      enqueuePayload(payload);
     });
 
     return () => {

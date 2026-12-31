@@ -33,6 +33,7 @@ export const OptionToggle = ({
           <button
             key={option.value}
             type="button"
+            data-ruido="toggle"
             aria-pressed={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(

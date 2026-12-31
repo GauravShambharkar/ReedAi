@@ -1,3 +1,4 @@
+import { play } from "@anaarsonist/ruido";
 import { useCallback, useEffect, useState } from "react";
 import { useSetupStore } from "../../store/setup.store";
 import type { VoiceOption } from "../../types/setup.type";
@@ -45,9 +46,11 @@ export const useVoices = () => {
       try {
         const result = await bridge.previewVoice(requestedVoice);
         if (!result.ok) {
+          void play("error");
           setPreviewError(result.error ?? "Couldn't preview this voice.");
         }
       } catch {
+        void play("error");
         setPreviewError("Couldn't preview this voice.");
       } finally {
         setPreviewingVoice(null);

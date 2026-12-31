@@ -49,6 +49,7 @@
     "typescript": "~5.9.2"
   },
   "dependencies": {
+    "@anaarsonist/ruido": "^0.2.8",
     "@huggingface/transformers": "^4.4.0",
     "@nut-tree-fork/libnut-win32": "2.7.5",
     "@repo/ui": "*",

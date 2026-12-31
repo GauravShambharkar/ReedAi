@@ -238,7 +238,7 @@ export const speakSelectedText = async (): Promise<void> => {
               durationMs: totalDurationMs,
               peaks: combinedPeaks,
               chunkIndex: 0,
-              isLastChunk: false,
+              isLastChunk: index === chunks.length - 1,
               append: false,
             });
             showPopup(
@@ -262,7 +262,7 @@ export const speakSelectedText = async (): Promise<void> => {
               durationMs: totalDurationMs,
               peaks: combinedPeaks,
               chunkIndex: streamChunkIndex,
-              isLastChunk: false,
+              isLastChunk: index === chunks.length - 1,
               append: true,
             });
             updatePopupSnapshot((current) =>
@@ -281,19 +281,6 @@ export const speakSelectedText = async (): Promise<void> => {
       if (!isCurrentRun(token) || signal.aborted) return;
     }
 
-    if (lastSpeech && streamChunkIndex > 0) {
-      setPopupAudio({
-        playbackId,
-        requestId: (lastSpeech as SynthesizedSpeech).requestId,
-        mimeType: "audio/wav",
-        wavBytes: new Uint8Array(0),
-        durationMs: totalDurationMs,
-        peaks: combinedPeaks,
-        chunkIndex: streamChunkIndex,
-        isLastChunk: true,
-        append: true,
-      });
-    }
     console.info(
       `[tts:perf] total_synthesis_ms=${Math.round(performance.now() - tShortcut)}`
     );

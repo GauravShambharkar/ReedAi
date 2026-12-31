@@ -1,3 +1,4 @@
+import { play } from "@anaarsonist/ruido";
 import { useEffect } from "react";
 import { useSetupStore } from "../../store/setup.store";
 
@@ -30,7 +31,13 @@ export const useSetupController = (): void => {
     });
 
     const unsubscribeModel = bridge.onModelStatus((status) => {
+      const prevState = useSetupStore.getState().modelStatus.state;
       useSetupStore.getState().applyModelStatus(status);
+      if (prevState !== "ready" && status.state === "ready") {
+        void play("success");
+      } else if (prevState !== "error" && status.state === "error") {
+        void play("error");
+      }
     });
 
     return () => {
