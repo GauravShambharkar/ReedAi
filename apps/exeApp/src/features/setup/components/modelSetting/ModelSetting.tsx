@@ -196,7 +196,7 @@ export const ModelSetting = () => {
   return (
     <SettingRow
       label="Kokoro engine"
-      description="Local Kokoro-FastAPI engine, Python runtime, and Kokoro-82M model. Downloaded once into your ReedAi folder and started automatically."
+      description="Local Kokoro-82M ONNX (q8) engine. Downloaded once into your ReedAi folder and started automatically."
     >
       <div className="flex min-h-[54px] w-full flex-col justify-center gap-1.5 sm:w-[248px]">
         {renderContent()}
