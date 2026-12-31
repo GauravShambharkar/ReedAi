@@ -7,10 +7,10 @@ import { getRuntimeRequire } from "../runtime/runtime.util";
  * Waiting briefly after the global shortcut fires gives the user's fingers
  * time to leave the shortcut modifiers before Ctrl+C is synthesized.
  */
-const KEY_RELEASE_DELAY_MS = 130;
+const KEY_RELEASE_DELAY_MS = 70;
 /** Extra settle window after explicitly clearing modifier state. */
 const MODIFIER_SETTLE_DELAY_MS = 45;
-const COPY_POLL_INTERVAL_MS = 25;
+const COPY_POLL_INTERVAL_MS = 15;
 /** Time to wait for the first Ctrl+C attempt before retrying once. */
 const COPY_FIRST_ATTEMPT_TIMEOUT_MS = 750;
 /** Time to wait after the retry. Kept short so empty selections fail fast. */

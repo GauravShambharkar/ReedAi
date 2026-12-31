@@ -1,4 +1,5 @@
-const FIRST_CHUNK_TARGET_CHARS = 120;
+const MIN_CHUNKING_LENGTH = 100;
+const FIRST_CHUNK_TARGET_CHARS = 55;
 const NEXT_CHUNK_TARGET_CHARS = 260;
 
 const splitLongSegment = (segment: string, maxChars: number): string[] => {
@@ -38,7 +39,7 @@ const splitLongSegment = (segment: string, maxChars: number): string[] => {
 export const splitTextIntoTtsChunks = (text: string): string[] => {
   const normalized = text.trim();
   if (!normalized) return [];
-  if (normalized.length <= FIRST_CHUNK_TARGET_CHARS) return [normalized];
+  if (normalized.length <= MIN_CHUNKING_LENGTH) return [normalized];
 
   const rawSentences = normalized
     .split(/(?<=[.!?])\s+|\n+/)

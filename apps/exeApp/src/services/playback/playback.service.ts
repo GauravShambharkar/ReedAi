@@ -21,6 +21,7 @@ import {
   getKokoroErrorMessage,
   isKokoroInstalled,
   synthesizeSpeech,
+  synthesizeSpeechStream,
   type SynthesizedSpeech,
 } from "../kokoro/kokoro.service";
 import { getSettings } from "../settings/settings.service";
@@ -149,7 +150,9 @@ export const speakSelectedText = async (): Promise<void> => {
     hidePopup();
   }
 
+  const tShortcut = performance.now();
   const capture = await captureSelectedText();
+  const tCaptured = performance.now();
   if (!isCurrentRun(token)) return;
 
   if ("reason" in capture) {
@@ -178,6 +181,7 @@ export const speakSelectedText = async (): Promise<void> => {
     })
   );
 
+  const tHttpStart = performance.now();
   const chunks = splitTextIntoTtsChunks(capture.text);
   const { voice, speechSpeed } = getSettings();
   const playbackId = crypto.randomUUID();
@@ -185,75 +189,114 @@ export const speakSelectedText = async (): Promise<void> => {
   let totalDurationMs = 0;
   let combinedPeaks: number[] = [];
   let lastSpeech: SynthesizedSpeech | null = null;
+  let streamChunkIndex = 0;
+  let firstAudioLogged = false;
 
   try {
     for (let index = 0; index < chunks.length; index += 1) {
       const chunkText = chunks[index];
       if (!chunkText) continue;
 
-      const speech = await synthesizeSpeech({
-        text: chunkText,
-        voice,
-        speed: speechSpeed,
-        signal,
-      });
-      if (!isCurrentRun(token) || signal.aborted) return;
+      await synthesizeSpeechStream(
+        {
+          text: chunkText,
+          voice,
+          speed: speechSpeed,
+          signal,
+        },
+        (speech) => {
+          if (!isCurrentRun(token) || signal.aborted) return;
 
-      lastSpeech = speech;
-      wavChunks.push(speech.wavBytes);
-      totalDurationMs += speech.durationMs;
-      combinedPeaks =
-        index === 0 ? speech.peaks : [...combinedPeaks, ...speech.peaks];
-      const isLastChunk = index === chunks.length - 1;
+          if (!firstAudioLogged) {
+            firstAudioLogged = true;
+            const tFirstChunk = performance.now();
+            console.info(
+              `[tts:perf] ${JSON.stringify({
+                chars: capture.text.length,
+                captureMs: Math.round(tCaptured - tShortcut),
+                firstChunkMs: Math.round(tFirstChunk - tHttpStart),
+                timeToFirstAudioMs: Math.round(tFirstChunk - tShortcut),
+              })}`
+            );
+          }
 
-      if (index === 0) {
-        const currentMuted = getPopupSnapshot().muted;
-        setPopupAudio({
-          playbackId,
-          requestId: speech.requestId,
-          mimeType: "audio/wav",
-          wavBytes: speech.wavBytes,
-          durationMs: totalDurationMs,
-          peaks: combinedPeaks,
-          chunkIndex: 0,
-          isLastChunk,
-          append: false,
-        });
-        showPopup(
-          createSnapshot({
-            phase: "playing",
-            peaks: combinedPeaks,
-            durationMs: totalDurationMs,
-            positionMs: 0,
-            muted: currentMuted,
-            voice: speech.voice,
-            truncated: capture.truncated,
-            playbackId,
-          })
-        );
-      } else {
-        setPopupAudio({
-          playbackId,
-          requestId: speech.requestId,
-          mimeType: "audio/wav",
-          wavBytes: speech.wavBytes,
-          durationMs: totalDurationMs,
-          peaks: combinedPeaks,
-          chunkIndex: index,
-          isLastChunk,
-          append: true,
-        });
-        updatePopupSnapshot((current) =>
-          current.playbackId === playbackId
-            ? {
-                ...current,
-                durationMs: totalDurationMs,
+          lastSpeech = speech;
+          wavChunks.push(speech.wavBytes);
+          totalDurationMs += speech.durationMs;
+          combinedPeaks =
+            streamChunkIndex === 0
+              ? speech.peaks
+              : [...combinedPeaks, ...speech.peaks];
+
+          if (streamChunkIndex === 0) {
+            const currentMuted = getPopupSnapshot().muted;
+            setPopupAudio({
+              playbackId,
+              requestId: speech.requestId,
+              mimeType: "audio/wav",
+              wavBytes: speech.wavBytes,
+              durationMs: totalDurationMs,
+              peaks: combinedPeaks,
+              chunkIndex: 0,
+              isLastChunk: false,
+              append: false,
+            });
+            showPopup(
+              createSnapshot({
+                phase: "playing",
                 peaks: combinedPeaks,
-              }
-            : current
-        );
-      }
+                durationMs: totalDurationMs,
+                positionMs: 0,
+                muted: currentMuted,
+                voice: speech.voice,
+                truncated: capture.truncated,
+                playbackId,
+              })
+            );
+          } else {
+            setPopupAudio({
+              playbackId,
+              requestId: speech.requestId,
+              mimeType: "audio/wav",
+              wavBytes: speech.wavBytes,
+              durationMs: totalDurationMs,
+              peaks: combinedPeaks,
+              chunkIndex: streamChunkIndex,
+              isLastChunk: false,
+              append: true,
+            });
+            updatePopupSnapshot((current) =>
+              current.playbackId === playbackId
+                ? {
+                    ...current,
+                    durationMs: totalDurationMs,
+                    peaks: combinedPeaks,
+                  }
+                : current
+            );
+          }
+          streamChunkIndex += 1;
+        }
+      );
+      if (!isCurrentRun(token) || signal.aborted) return;
     }
+
+    if (lastSpeech && streamChunkIndex > 0) {
+      setPopupAudio({
+        playbackId,
+        requestId: (lastSpeech as SynthesizedSpeech).requestId,
+        mimeType: "audio/wav",
+        wavBytes: new Uint8Array(0),
+        durationMs: totalDurationMs,
+        peaks: combinedPeaks,
+        chunkIndex: streamChunkIndex,
+        isLastChunk: true,
+        append: true,
+      });
+    }
+    console.info(
+      `[tts:perf] total_synthesis_ms=${Math.round(performance.now() - tShortcut)}`
+    );
   } catch (error) {
     if (!isCurrentRun(token) || signal.aborted) return;
     if (error instanceof KokoroError && error.code === "ABORTED") return;

@@ -273,3 +273,29 @@ export const mergeWavPcm16 = (wavList: ReadonlyArray<Uint8Array>): Uint8Array =>
 
   return output;
 };
+
+/** Wraps raw 16-bit mono PCM bytes into a valid RIFF/WAVE buffer. */
+export const wrapPcm16AsWav = (
+  pcmBytes: Uint8Array,
+  sampleRate = 24_000
+): Uint8Array => {
+  const dataBytes = pcmBytes.byteLength - (pcmBytes.byteLength % 2);
+  const output = new Uint8Array(WAV_HEADER_BYTES + dataBytes);
+  const view = new DataView(output.buffer);
+
+  writeAscii(view, 0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(view, 8, "WAVE");
+  writeAscii(view, 12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, PCM_CHANNELS, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, PCM_BITS_PER_SAMPLE, true);
+  writeAscii(view, 36, "data");
+  view.setUint32(40, dataBytes, true);
+  output.set(pcmBytes.subarray(0, dataBytes), WAV_HEADER_BYTES);
+  return output;
+};

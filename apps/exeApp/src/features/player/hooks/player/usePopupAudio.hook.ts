@@ -295,6 +295,15 @@ export const usePopupAudio = (): void => {
 
       const bytes = toUint8Array(payload.wavBytes);
       if (bytes.byteLength === 0) {
+        if (isAppend && payload.isLastChunk) {
+          isLastChunkLoaded = true;
+          if (waitingForNextChunk) {
+            waitingForNextChunk = false;
+            usePlayerStore.getState().setLiveBands([]);
+            usePlayerStore.getState().finishPlaybackFromAudio();
+          }
+          return;
+        }
         reportError("Received empty audio buffer.");
         return;
       }

@@ -23,7 +23,7 @@ export const ControlDock = () => {
   const isPlaying = phase === "playing";
 
   return (
-    <div className="relative mt-[6px] flex w-[200px] items-center justify-center gap-0.5 rounded-full border border-white/[0.07] bg-[linear-gradient(180deg,rgba(26,26,29,0.97)_0%,rgba(11,11,13,0.98)_100%)] p-3 h-12 shadow-[0_18px_38px_rgba(0,0,0,0.6),0_3px_10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
+    <div className="relative mt-[6px] flex w-[200px] items-center justify-center gap-0.5 rounded-full border border-white/[0.07] bg-[linear-gradient(180deg,rgba(26,26,29,0.97)_0%,rgba(11,11,13,0.98)_100%)] p-3 h-12 shadow-[0_8px_20px_rgba(0,0,0,0.5),0_2px_6px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)]">
       <span
         aria-hidden="true"
         className="absolute -top-[5px] left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[7px] border-x-transparent border-t-[#c81e1e] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"

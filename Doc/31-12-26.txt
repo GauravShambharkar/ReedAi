@@ -1,0 +1,26 @@
+Date: 31-12-26
+Session: TTS latency optimization (fast-path server readiness + startup warm-up)
+
+Main Process / Services Changes
+- Updated apps/exeApp/src/services/kokoro/kokoro.service.ts:
+  - Fast-pathed ensureKokoroServerReady() when serverReady && serverProcess && serverProcess.exitCode === null, eliminating redundant GET /health + GET /v1/audio/voices probes on every synthesis request/chunk.
+  - Added best-effort warmupKokoroModel() on server startup so PyTorch/phonemizer caches are warm before the user's first shortcut press.
+- Updated apps/exeApp/src/shared/chunkText.util.ts:
+  - Added explicit MIN_CHUNKING_LENGTH = 100 guard so short selections (<= 100 chars) skip chunking.
+
+- Switched speakSelectedText to streaming PCM (stream: true, response_format: "pcm"):
+  - Added wrapPcm16AsWav in apps/exeApp/src/shared/audio.util.ts.
+  - Added synthesizeSpeechStream in apps/exeApp/src/services/kokoro/kokoro.service.ts to emit ~0.4s WAV-wrapped PCM chunks as they stream from Kokoro-FastAPI.
+  - Updated playback.service.ts and usePopupAudio.hook.ts to stream chunks directly into the popup queue and log per-stage synthesis timings.
+
+- Applied 2s latency optimizations:
+  - Tuned OMP_NUM_THREADS / MKL_NUM_THREADS / TORCH_NUM_THREADS to physical core count in kokoro.service.ts (buildServerEnv).
+  - Reduced KEY_RELEASE_DELAY_MS (130ms -> 70ms) and COPY_POLL_INTERVAL_MS (25ms -> 15ms) in capture.service.ts.
+  - Set MIN_CHUNKING_LENGTH = 100 (so <100 char selections are never chunked) and FIRST_CHUNK_TARGET_CHARS = 55 in chunkText.util.ts.
+
+- Added high-resolution performance.now() instrumentation ([tts:perf]) in kokoro.service.ts and playback.service.ts logging captureMs, first_response_byte, firstChunkMs, timeToFirstAudioMs, and total_synthesis_ms.
+
+- Reduced ControlDock shadow fall (0_8px_20px / 0_2px_6px) in ControlDock.tsx so the drop shadow does not clip at the 144px popup window edge.
+
+Verification
+- Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
