@@ -80,6 +80,7 @@ const config: ForgeConfig = {
       './public/appIcon.png',
       './public/appIcon.ico',
       './public/reedAiTray.png',
+      './src/services/kokoro/onnxWorker.mjs',
       keyboardRuntimeResource,
     ],
   },

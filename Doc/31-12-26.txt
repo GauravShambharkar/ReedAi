@@ -45,5 +45,7 @@ Main Process / Services Changes
 
 - Bumped ReedAi app version to 2.0.0 in apps/exeApp/package.json for the native ONNX release.
 
+- Added ./src/services/kokoro/onnxWorker.mjs to forge.config.ts extraResource so packaged builds find resources/onnxWorker.mjs.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
