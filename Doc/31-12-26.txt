@@ -51,5 +51,7 @@ Main Process / Services Changes
   - Added stageOnnxRuntime() in forge.config.ts to bundle onnxWorker.mjs alongside kokoro-js, @huggingface/transformers, and onnxruntime-node (and their dependencies) in resources/onnx-runtime.
   - Updated resolveWorkerPath() and startWorkerInternal() in kokoro.service.ts to use resources/onnx-runtime/onnxWorker.mjs and reject if the worker exits before becoming ready.
 
+- Updated WaveformScrubber.tsx: kept the waveform visible while scrubbing (isActive || isScrubbing) and added smooth blur + translateY + opacity transitions when switching between the waveform and ReedAiLogo.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.

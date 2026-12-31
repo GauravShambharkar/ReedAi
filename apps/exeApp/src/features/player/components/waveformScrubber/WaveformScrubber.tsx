@@ -14,6 +14,8 @@ export const WaveformScrubber = () => {
     handlers,
   } = useWaveformScrubber();
 
+  const showWaveform = isActive || isScrubbing;
+
   return (
     <div
       ref={containerRef}
@@ -37,8 +39,8 @@ export const WaveformScrubber = () => {
         width={34}
         height={18}
         className={cn(
-          "block h-[18px] w-[34px] transition-opacity duration-200 ease-out",
-          isActive ? "opacity-100" : "opacity-0"
+          "block h-[18px] w-[34px] transition-[opacity,filter] duration-200 ease-out",
+          showWaveform ? "opacity-100 blur-0" : "opacity-0 blur-[3px]"
         )}
         style={{
           maskImage:
@@ -50,10 +52,10 @@ export const WaveformScrubber = () => {
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-0 flex items-center justify-center transition-[transform,opacity] duration-200 ease-out will-change-[transform,opacity]",
-          isActive
-            ? "translate-y-3 scale-90 opacity-0"
-            : "translate-y-0 scale-100 opacity-100"
+          "pointer-events-none absolute inset-0 flex items-center justify-center transition-[transform,opacity,filter] duration-200 ease-out will-change-[transform,opacity,filter]",
+          showWaveform
+            ? "translate-y-3 scale-90 opacity-0 blur-[4px]"
+            : "translate-y-0 scale-100 opacity-100 blur-0"
         )}
       >
         <ReedAiLogo className="h-3.5 w-3.5" />
