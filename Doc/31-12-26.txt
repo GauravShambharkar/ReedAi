@@ -43,5 +43,7 @@ Main Process / Services Changes
 
 - Added animated ReedAiLogo inside WaveformScrubber.tsx (smooth bottom-to-center transition when idle, loading/synthesizing, paused, or done; cross-fades with the live waveform canvas while speaking).
 
+- Bumped ReedAi app version to 2.0.0 in apps/exeApp/package.json for the native ONNX release.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
