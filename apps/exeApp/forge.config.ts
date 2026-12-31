@@ -120,6 +120,33 @@ const stageOnnxRuntime = (): string => {
   copyPackageTree('@huggingface/transformers', nodeModulesRoot, visited);
   copyPackageTree('onnxruntime-node', nodeModulesRoot, visited);
 
+  // Prune non-win32/x64 onnxruntime-node prebuilds and browser-only .wasm files.
+  const ortBinDir = path.join(nodeModulesRoot, 'onnxruntime-node', 'bin', 'napi-v3');
+  if (fs.existsSync(ortBinDir)) {
+    for (const platformDir of fs.readdirSync(ortBinDir)) {
+      if (platformDir !== 'win32') {
+        fs.rmSync(path.join(ortBinDir, platformDir), { recursive: true, force: true });
+      }
+    }
+    const winDir = path.join(ortBinDir, 'win32');
+    if (fs.existsSync(winDir)) {
+      for (const archDir of fs.readdirSync(winDir)) {
+        if (archDir !== 'x64') {
+          fs.rmSync(path.join(winDir, archDir), { recursive: true, force: true });
+        }
+      }
+    }
+  }
+
+  const transformersDistDir = path.join(nodeModulesRoot, '@huggingface', 'transformers', 'dist');
+  if (fs.existsSync(transformersDistDir)) {
+    for (const file of fs.readdirSync(transformersDistDir)) {
+      if (file.endsWith('.wasm')) {
+        fs.rmSync(path.join(transformersDistDir, file), { force: true });
+      }
+    }
+  }
+
   fs.copyFileSync(
     path.join(APP_ROOT, 'src', 'services', 'kokoro', 'onnxWorker.mjs'),
     path.join(ONNX_RUNTIME_STAGE_DIR, 'onnxWorker.mjs'),

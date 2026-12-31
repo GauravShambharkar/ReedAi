@@ -53,5 +53,7 @@ Main Process / Services Changes
 
 - Updated WaveformScrubber.tsx: kept the waveform visible while scrubbing (isActive || isScrubbing) and added smooth blur + translateY + opacity transitions when switching between the waveform and ReedAiLogo.
 
+- Pruned non-win32/x64 onnxruntime-node prebuilds and browser-only .wasm files in forge.config.ts stageOnnxRuntime() to reduce installer and installed size.
+
 Verification
 - Verified apps/exeApp typecheck (npm run check-types -w exeapp) and lint (npm run lint -w exeapp) pass.
