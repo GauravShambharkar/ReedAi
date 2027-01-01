@@ -1,4 +1,4 @@
-import { DOWNLOAD_URL, GITHUB_URL } from "../../data/landing.data";
+import { GITHUB_URL } from "../../data/landing.data";
 import {
   ArrowUpRightIcon,
   DownloadIcon,
@@ -29,15 +29,15 @@ export const DownloadSection = () => {
 
             <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
               <a
-                href={DOWNLOAD_URL}
-                target="_blank"
-                rel="noreferrer"
+                href="/download"
                 data-ruido="tap"
                 data-ruido-release
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-blue-300/35 bg-[linear-gradient(180deg,#3658f7_0%,#2441e0_52%,#1a34cc_100%)] px-5 text-sm font-semibold text-white shadow-[0_4px_0_rgba(8,16,64,0.9),0_10px_24px_rgba(13,28,120,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] transition-[filter,transform] duration-150 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-blue-300/60 focus-visible:outline-none active:translate-y-px active:scale-[0.99]"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-[11px] border border-blue-300/35 bg-[linear-gradient(180deg,#3658f7_0%,#2441e0_52%,#1a34cc_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.55),0_1px_0_rgba(9,20,92,0.9),inset_0_1px_0_rgba(255,255,255,0.26)] transition-transform active:translate-y-[1px]"
               >
-                <DownloadIcon className="h-4 w-4" />
-                Download ReedAi for Windows
+                <span className="flex h-full items-center justify-center gap-2 rounded-[8px] bg-[linear-gradient(180deg,#1732bf_0%,#10268f_100%)] px-4 text-xs font-semibold tracking-[0.01em] text-[#f2f5ff] shadow-[inset_0_2px_4px_rgba(3,10,61,0.5),inset_0_-1px_0_rgba(255,255,255,0.08)]">
+                  <DownloadIcon className="h-3.5 w-3.5" />
+                  Download ReedAi for Windows
+                </span>
               </a>
               <a
                 href={GITHUB_URL}
@@ -45,10 +45,12 @@ export const DownloadSection = () => {
                 rel="noreferrer"
                 data-ruido="tap"
                 data-ruido-release
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-5 text-sm font-medium text-zinc-100 transition-[background-color,transform] duration-150 hover:bg-white/[0.09] focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none active:scale-[0.98]"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-[11px] border border-white/15 bg-[linear-gradient(180deg,#2a2a2f_0%,#1b1b1f_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] transition-transform active:translate-y-[1px]"
               >
-                View source
-                <ArrowUpRightIcon className="h-3.5 w-3.5 text-zinc-400" />
+                <span className="flex h-full items-center justify-center gap-1.5 rounded-[8px] bg-[linear-gradient(180deg,#222226_0%,#161619_100%)] px-4 text-xs font-medium text-zinc-200">
+                  View source
+                  <ArrowUpRightIcon className="h-3.5 w-3.5 text-zinc-400" />
+                </span>
               </a>
             </div>
 

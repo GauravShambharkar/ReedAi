@@ -1,4 +1,4 @@
-import { DOWNLOAD_URL, GITHUB_URL } from "../../data/landing.data";
+import { GITHUB_URL } from "../../data/landing.data";
 import { ReedAiMark } from "../landingIcons/LandingIcons";
 
 export const SiteFooter = () => {
@@ -38,7 +38,7 @@ export const SiteFooter = () => {
             Privacy
           </a>
           <a
-            href={DOWNLOAD_URL}
+            href="/download"
             target="_blank"
             rel="noreferrer"
             className="transition-colors duration-150 hover:text-zinc-200 focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none"

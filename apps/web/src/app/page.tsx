@@ -6,6 +6,7 @@ import { PrivacySection } from "@/features/landing/components/privacySection/Pri
 import { SiteFooter } from "@/features/landing/components/siteFooter/SiteFooter";
 import { SoundProvider } from "@/features/landing/components/soundProvider/SoundProvider";
 import { TopNav } from "@/features/landing/components/topNav/TopNav";
+import { TranslationSection } from "@/features/landing/components/translationSection/TranslationSection";
 
 export default function Home() {
   return (
@@ -16,6 +17,7 @@ export default function Home() {
         <HeroSection />
         <HowItWorksSection />
         <FeaturesSection />
+        <TranslationSection />
         <PrivacySection />
         <DownloadSection />
       </main>

@@ -86,8 +86,12 @@ export const ShortcutDemo = () => {
 
   return (
     <article
-      onClick={startRecording}
-      className="feature-card group cursor-pointer rounded-2xl border border-white/[0.08] bg-[#111113]/80 p-6 transition-[border-color,transform] duration-200 ease-out select-none hover:-translate-y-0.5 hover:border-white/[0.14] md:col-span-5 sm:p-8"
+      onClick={() => {
+        if (window.matchMedia("(min-width: 1024px)").matches) {
+          startRecording();
+        }
+      }}
+      className="feature-card group rounded-2xl border border-white/[0.08] bg-[#111113]/80 p-6 transition-[border-color,transform] duration-200 ease-out select-none hover:-translate-y-0.5 hover:border-white/[0.14] md:col-span-5 sm:p-8 lg:cursor-pointer"
     >
       <div className="flex items-center gap-2 text-zinc-400 transition-colors duration-200 group-hover:text-zinc-300">
         <KeyboardIcon className="h-4 w-4" />
@@ -101,7 +105,7 @@ export const ShortcutDemo = () => {
         combinations, Alt, or F1–F24. Conflicts are checked before saving.
       </p>
 
-      <div className="mt-7 flex flex-col items-center gap-2">
+      <div className="mt-7 flex min-h-[180px] flex-col items-center justify-center gap-2">
         <div className="flex max-w-full items-center gap-1.5">
           <button
             type="button"

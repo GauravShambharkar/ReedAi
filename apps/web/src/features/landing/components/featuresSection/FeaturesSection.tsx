@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { FEATURE_HISTORY_ITEMS } from "../../data/landing.data";
 import {
   CloseIcon,
@@ -11,6 +14,14 @@ import { ShortcutDemo } from "../shortcutDemo/ShortcutDemo";
 
 export const FeaturesSection = () => {
   const miniBars = [6, 11, 16, 8, 18, 12, 17, 9, 14, 10, 7];
+  const [activeHistory, setActiveHistory] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setActiveHistory((prev) => (prev + 1) % FEATURE_HISTORY_ITEMS.length);
+    }, 2200);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
     <section
@@ -127,25 +138,42 @@ export const FeaturesSection = () => {
               erase history completely.
             </p>
 
-            <div className="mt-7 space-y-1.5">
-              {FEATURE_HISTORY_ITEMS.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#0b0b0e] px-3 py-2.5 transition-[background-color,border-color,transform] duration-200 hover:translate-x-0.5 hover:border-white/[0.1] hover:bg-[#0e0e11]"
-                >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-zinc-300">
-                    <PlayIcon className="ml-0.5 h-2.5 w-2.5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-zinc-200">
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 text-[10px] text-zinc-500">
-                      {item.voice} · {item.time}
-                    </p>
-                  </div>
-                </div>
-              ))}
+            <div className="mt-7 rounded-xl border border-white/[0.08] bg-[#0b0b0e] p-3">
+              <div className="space-y-1.5">
+                {FEATURE_HISTORY_ITEMS.map((item, idx) => {
+                  const isActive = idx === activeHistory;
+                  return (
+                    <div
+                      key={item.title}
+                      className={`flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 transition-all duration-300 ${
+                        isActive
+                          ? "bg-white/[0.06] text-white"
+                          : "bg-transparent text-zinc-400"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${
+                            isActive ? "bg-emerald-400" : "bg-zinc-700"
+                          }`}
+                        />
+                        <span className="truncate text-xs font-medium">
+                          {item.title}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-[10px] text-zinc-500 tabular-nums">
+                        {item.time}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-[10px] text-zinc-500">
+                <span>Stored locally on disk</span>
+                <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-zinc-300">
+                  Limit: 50 · 0 = Off
+                </span>
+              </div>
             </div>
           </article>
         </div>

@@ -1,4 +1,5 @@
-import { DOWNLOAD_URL, GITHUB_URL } from "../../data/landing.data";
+import Link from "next/link";
+import { GITHUB_URL } from "../../data/landing.data";
 import { DownloadIcon, ReedAiMark } from "../landingIcons/LandingIcons";
 import { SoundToggle } from "../soundToggle/SoundToggle";
 
@@ -11,7 +12,7 @@ const navLinks = [
 export const TopNav = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#09090b]/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
+      <div className="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
         <a
           href="#top"
           className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none"
@@ -25,7 +26,7 @@ export const TopNav = () => {
 
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-1 md:absolute md:left-1/2 md:flex md:-translate-x-1/2"
         >
           {navLinks.map((link) => (
             <a
@@ -48,18 +49,18 @@ export const TopNav = () => {
 
         <div className="flex items-center gap-2">
           <SoundToggle />
-          <a
-            href={DOWNLOAD_URL}
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/download"
             data-ruido="tap"
             data-ruido-release
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-zinc-100 transition-[background-color,transform] duration-150 hover:bg-white/[0.09] focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none active:scale-[0.98]"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-[11px] border border-white/15 bg-[linear-gradient(180deg,#2a2a2f_0%,#1b1b1f_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] transition-transform active:translate-y-[1px]"
           >
-            <DownloadIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Download for Windows</span>
-            <span className="sm:hidden">Download</span>
-          </a>
+            <span className="flex h-full items-center justify-center gap-1.5 rounded-[8px] bg-[linear-gradient(180deg,#222226_0%,#161619_100%)] px-3 text-xs font-medium text-zinc-200">
+              <DownloadIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Download for Windows</span>
+              <span className="sm:hidden">Download</span>
+            </span>
+          </Link>
         </div>
       </div>
     </header>
