@@ -26,8 +26,8 @@ export const HeroSection = () => {
 
         <p className="mt-6 max-w-[600px] text-sm leading-relaxed text-zinc-400 sm:text-base sm:leading-7">
           ReedAi reads selected text aloud from any app using natural Kokoro
-          voices that run entirely on your PC. No cloud, no accounts, no
-          monthly limits.
+          voices that run entirely on your PC. No cloud, no accounts, no monthly
+          limits.
         </p>
 
         <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
@@ -53,8 +53,7 @@ export const HeroSection = () => {
         </div>
 
         <p className="mt-5 text-[11px] text-zinc-500">
-          Windows 10/11 · One-time ~330 MB engine download · Offline after
-          setup
+          Windows 10/11 · One-time ~330 MB engine download · Offline after setup
         </p>
 
         <div className="mt-14 w-full sm:mt-20">

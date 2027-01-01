@@ -1,10 +1,7 @@
 "use client";
 
 import { useBadgeDemo } from "../../hooks/landing/useBadgeDemo.hook";
-import {
-  VOICE_CATEGORY_OPTIONS,
-  WAVEFORM_BARS,
-} from "../../data/landing.data";
+import { VOICE_CATEGORY_OPTIONS, WAVEFORM_BARS } from "../../data/landing.data";
 import type { DemoVoiceGender } from "../../types/landing.type";
 import { Keycap } from "../keycap/Keycap";
 import {
@@ -27,7 +24,7 @@ const segmentClass = (active: boolean) =>
   }`;
 
 const TINY_WAVEFORM_BARS = WAVEFORM_BARS.slice(0, 11).map((height) =>
-  Math.min(18, Math.max(4, Math.round(height * 0.62)))
+  Math.min(18, Math.max(4, Math.round(height * 0.62))),
 );
 
 export const BadgeDemo = () => {
@@ -162,9 +159,7 @@ export const BadgeDemo = () => {
                           key={index}
                           className={`w-[2px] shrink-0 rounded-full transition-colors duration-150 ${
                             isActive ? "bg-zinc-100" : "bg-white/[0.18]"
-                          } ${
-                            isActive && isPlaying ? "wave-bar-active" : ""
-                          }`}
+                          } ${isActive && isPlaying ? "wave-bar-active" : ""}`}
                           style={{
                             height: `${height}px`,
                             animationDelay: `${index * 38}ms`,
