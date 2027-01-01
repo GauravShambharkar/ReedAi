@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TbArrowLeft, TbCheck, TbDownload, TbMinus } from "react-icons/tb";
 import { SiteFooter } from "@/features/landing/components/siteFooter/SiteFooter";
 import { TopNav } from "@/features/landing/components/topNav/TopNav";
+import { GITHUB_URL } from "@/features/landing/data/landing.data";
 
 const RELEASES = [
   {
@@ -9,7 +10,7 @@ const RELEASES = [
     badge: "Latest · Recommended",
     date: "Jan 2027",
     size: "~215 MB setup",
-    downloadUrl: "/api/download/ReedAi%20Setup%203.0.0.exe",
+    downloadUrl: `${GITHUB_URL}/releases/tag/v3.0.0`,
     summary:
       "Full offline Read Aloud (Kokoro-82M ONNX) + Offline Translation (Hugging Face ONNX) with dedicated Translation badge and Direct audio mode.",
     features: [
@@ -32,7 +33,7 @@ const RELEASES = [
     badge: "Previous ONNX",
     date: "Dec 2026",
     size: "~211 MB setup",
-    downloadUrl: "/api/download/ReedAi%20Setup%202.0.0.exe",
+    downloadUrl: `${GITHUB_URL}/releases/tag/v2.0.0`,
     summary:
       "Replaced the ~2 GB Python/PyTorch runtime with native ONNX (kokoro-js) and added sentence chunking.",
     features: [
@@ -54,7 +55,7 @@ const RELEASES = [
     badge: "Legacy Python",
     date: "Dec 2026",
     size: "~348 MB + ~2 GB runtime",
-    downloadUrl: "/api/download/ReedAi%20Setup%201.0.0.exe",
+    downloadUrl: `${GITHUB_URL}/releases/tag/v1.0.0`,
     summary:
       "Initial Windows release powered by local Kokoro-FastAPI (Python 3.12 + PyTorch CPU).",
     features: [
