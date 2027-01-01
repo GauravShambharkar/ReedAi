@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   TbAlertTriangle,
   TbCheck,
+  TbDatabase,
   TbDownload,
   TbFolder,
   TbLoader2,
@@ -240,8 +241,20 @@ const ModelLocation = ({
           {location}
         </span>
         {typeof status.freeBytes === "number" ? (
-          <span className="shrink-0 text-[10px] leading-tight text-zinc-500 tabular-nums">
-            · {formatBytes(status.freeBytes)} free
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 text-[10px] leading-tight tabular-nums",
+              status.lowSpaceWarning ? "text-amber-400" : "text-zinc-500"
+            )}
+          >
+            {status.lowSpaceWarning ? (
+              <TbAlertTriangle size={11} aria-hidden="true" />
+            ) : (
+              <TbDatabase size={11} aria-hidden="true" />
+            )}
+            {status.freeBytes >= 1000 * 1024 * 1024
+              ? `${(status.freeBytes / (1024 * 1024 * 1024)).toFixed(1)} GB free`
+              : `${Math.round(status.freeBytes / (1024 * 1024))} MB free`}
           </span>
         ) : null}
         <button
