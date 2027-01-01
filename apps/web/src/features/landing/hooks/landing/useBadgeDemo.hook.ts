@@ -8,6 +8,44 @@ export const useBadgeDemo = () => {
   const [gender, setGender] = useState<DemoVoiceGender>("Female");
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+
+  useEffect(() => {
+    const src =
+      gender === "Male"
+        ? "/fenrir_voice_preview.wav"
+        : "/heart_voice_preview.wav";
+    const audio = new Audio(src);
+    audioRef.current = audio;
+
+    const onEnded = () => {
+      setIsPlaying(false);
+      setProgress(0);
+    };
+    audio.addEventListener("ended", onEnded);
+
+    if (isPlayingRef.current) {
+      void audio.play().catch(() => undefined);
+    }
+
+    return () => {
+      audio.removeEventListener("ended", onEnded);
+      audio.pause();
+      audioRef.current = null;
+    };
+  }, [gender]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlayingRef.current) {
+      void audio.play().catch(() => undefined);
+    } else {
+      audio.pause();
+    }
+  }, [isPlaying]);
   const intervalRef = useRef<number | null>(null);
 
   useEffect(() => {

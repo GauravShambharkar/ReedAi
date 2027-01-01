@@ -1,7 +1,7 @@
 "use client";
 
 import { play } from "@anaarsonist/ruido";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   TbCheck,
   TbCopy,
@@ -23,18 +23,21 @@ const SAMPLES = [
     source: "en",
     target: "es",
     label: "English → Spanish",
+    audioSrc: "/english_to_spanish.mp3",
     text: "ReedAi traduce y lee cualquier texto seleccionado sin conexión.",
   },
   {
     source: "en",
     target: "ja",
     label: "English → Japanese",
+    audioSrc: "/english_to_japanese.mp3",
     text: "ReedAiは選択したテキストをオフラインで翻訳して読み上げます。",
   },
   {
     source: "en",
     target: "hi",
     label: "English → Hindi",
+    audioSrc: "/english_to_hindi.mp3",
     text: "ReedAi किसी भी चयनित पाठ का ऑफ़लाइन अनुवाद करता है।",
   },
 ] as const;
@@ -43,8 +46,41 @@ export const TranslationSection = () => {
   const [mode, setMode] = useState<"popup" | "directAudio">("popup");
   const [sampleIndex, setSampleIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const sample = SAMPLES[sampleIndex] ?? SAMPLES[0];
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audioRef.current = null;
+    }
+    setIsPlaying(false);
+  }, [sampleIndex, mode]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+      audioRef.current = null;
+    };
+  }, []);
+
+  const handleTogglePlay = (): void => {
+    void play("tap");
+    if (isPlaying && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      setIsPlaying(false);
+      return;
+    }
+    const audio = new Audio(sample.audioSrc);
+    audioRef.current = audio;
+    audio.onended = () => setIsPlaying(false);
+    setIsPlaying(true);
+    void audio.play().catch(() => setIsPlaying(false));
+  };
 
   const handleCopy = (): void => {
     void navigator.clipboard?.writeText(sample.text);
@@ -144,7 +180,7 @@ export const TranslationSection = () => {
 
           <article className="feature-card flex items-center justify-center rounded-2xl border border-white/[0.08] bg-[#111113]/80 p-6 sm:p-8 md:col-span-6">
             {mode === "popup" ? (
-              <div className="relative flex w-full max-w-[340px] flex-col gap-1.5 rounded-[10px] border border-white/10 bg-[#111114]/96 p-1 shadow-[0_12px_28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl">
+              <div className="relative  flex w-full max-w-[340px] flex-col gap-1.5 rounded-[14px] border border-white/10 bg-[#111114]/96 p-1 shadow-[0_12px_28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl">
                 <div className="flex items-center justify-between px-2 pt-1">
                   <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
                     {sample.source} → {sample.target}
@@ -156,11 +192,11 @@ export const TranslationSection = () => {
                 <div className="px-2 py-1 text-xs leading-relaxed text-zinc-100">
                   {sample.text}
                 </div>
-                <div className="flex items-center justify-end gap-1 px-1.5 pb-1">
+                <div className="flex  items-center justify-end gap-1 px-1.5 pb-1">
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-2 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.1]"
+                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.1]"
                   >
                     {copied ? (
                       <TbCheck size={11} className="text-emerald-400" />
@@ -172,7 +208,7 @@ export const TranslationSection = () => {
                   <button
                     type="button"
                     data-ruido="tap"
-                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-2 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.1]"
+                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.1]"
                   >
                     <TbPlayerPlayFilled size={10} />
                     Play
@@ -189,9 +225,14 @@ export const TranslationSection = () => {
                     aria-hidden="true"
                     className="absolute -top-[5px] left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[7px] border-x-transparent border-t-[#c81e1e] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
                   />
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[#9a9aa0]">
+                  <button
+                    type="button"
+                    aria-label={isPlaying ? "Stop audio" : "Play audio"}
+                    onClick={handleTogglePlay}
+                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center text-[#9a9aa0] transition-colors hover:text-white"
+                  >
                     <PlayIcon className="h-3 w-3" />
-                  </span>
+                  </button>
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[#9a9aa0]">
                     <SkipBackIcon className="h-3 w-3" />
                   </span>

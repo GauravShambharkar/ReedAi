@@ -53,9 +53,9 @@ export const TopNav = () => {
             href="/download"
             data-ruido="tap"
             data-ruido-release
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-[11px] border border-white/15 bg-[linear-gradient(180deg,#2a2a2f_0%,#1b1b1f_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] transition-transform active:translate-y-[1px]"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-[11px] border border-zinc-400/25 bg-[linear-gradient(180deg,#484850_0%,#323238_52%,#25252a_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.55),0_1px_0_rgba(12,12,15,0.9),inset_0_1px_0_rgba(255,255,255,0.22)] transition-transform active:translate-y-[1px]"
           >
-            <span className="flex h-full items-center justify-center gap-1.5 rounded-[8px] bg-[linear-gradient(180deg,#222226_0%,#161619_100%)] px-3 text-xs font-medium text-zinc-200">
+            <span className="flex h-full items-center justify-center gap-1.5 rounded-[8px] bg-[linear-gradient(180deg,#28282d_0%,#1c1c20_100%)] px-3 text-xs font-semibold tracking-[0.01em] text-zinc-100 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5),inset_0_-1px_0_rgba(255,255,255,0.08)]">
               <DownloadIcon className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Download for Windows</span>
               <span className="sm:hidden">Download</span>
