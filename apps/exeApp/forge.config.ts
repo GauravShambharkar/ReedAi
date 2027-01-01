@@ -166,6 +166,10 @@ const stageOnnxRuntime = (): string => {
     path.join(APP_ROOT, 'src', 'services', 'kokoro', 'onnxWorker.mjs'),
     path.join(ONNX_RUNTIME_STAGE_DIR, 'onnxWorker.mjs'),
   );
+  fs.copyFileSync(
+    path.join(APP_ROOT, 'src', 'services', 'translation', 'translationWorker.mjs'),
+    path.join(ONNX_RUNTIME_STAGE_DIR, 'translationWorker.mjs'),
+  );
 
   return ONNX_RUNTIME_STAGE_DIR;
 };
@@ -182,6 +186,7 @@ const config: ForgeConfig = {
       './public/appIcon.png',
       './public/appIcon.ico',
       './public/reedAiTray.png',
+      './python/translation',
       onnxRuntimeResource,
       keyboardRuntimeResource,
     ],
@@ -220,6 +225,14 @@ const config: ForgeConfig = {
             name: 'popup_window',
             preload: {
               js: './src/popupPreload.ts',
+            },
+          },
+          {
+            html: './src/translation.html',
+            js: './src/translation.tsx',
+            name: 'translation_window',
+            preload: {
+              js: './src/translationPreload.ts',
             },
           },
         ],

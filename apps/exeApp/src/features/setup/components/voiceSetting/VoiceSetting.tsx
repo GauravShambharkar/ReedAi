@@ -106,7 +106,7 @@ export const VoiceSetting = () => {
           <div
             role="group"
             aria-label="Voice gender"
-            className="inline-flex h-9 shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-[#18181b] p-0.5"
+            className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-[#18181b] p-0.5"
           >
             {GENDER_OPTIONS.map(({ value, label, Icon }) => {
               const isSelected = value === gender;
@@ -120,7 +120,7 @@ export const VoiceSetting = () => {
                   title={label}
                   onClick={() => handleGenderSelect(value)}
                   className={cn(
-                    "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-0 p-0 transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none",
+                    "inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border-0 p-0 transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none",
                     isSelected
                       ? "bg-white/[0.12] text-white"
                       : "bg-transparent text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-200"
@@ -142,7 +142,7 @@ export const VoiceSetting = () => {
               aria-label={`Voice: ${activeVoice?.name ?? voice}`}
               onClick={() => setIsOpen((open) => !open)}
               className={cn(
-                "flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border bg-[#18181b] px-2.5 text-left text-xs font-medium text-zinc-100 transition-colors duration-150 hover:bg-[#1f1f23] focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none",
+                "flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg border bg-[#18181b] px-2.5 text-left text-xs font-medium text-zinc-100 transition-colors duration-150 hover:bg-[#1f1f23] focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:outline-none",
                 isOpen ? "border-white/20 bg-[#1f1f23]" : "border-white/10"
               )}
             >

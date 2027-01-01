@@ -8,6 +8,7 @@ import type {
   PopupPreferences,
   PopupSnapshot,
 } from "../../features/player/types/player.type";
+import type { TranslationPopupSnapshot } from "../../translationPreload";
 import {
   getPopupDisplay,
   getPopupPosition,
@@ -17,6 +18,8 @@ import { getSettings } from "../settings/settings.service";
 
 declare const POPUP_WINDOW_WEBPACK_ENTRY: string;
 declare const POPUP_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
+declare const TRANSLATION_WINDOW_WEBPACK_ENTRY: string;
+declare const TRANSLATION_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 
 let popupWindow: BrowserWindow | null = null;
 let popupSnapshot: PopupSnapshot = createIdleSnapshot();
@@ -217,6 +220,7 @@ export const updatePopupSnapshot = (
  * this when synthesis starts; app launch and focusing never open the badge.
  */
 export const showPopup = (snapshot: PopupSnapshot): void => {
+  hideTranslationPopup();
   const win = ensurePopupWindow();
   const wasVisible = win.isVisible();
   popupSnapshot = snapshot;
@@ -271,6 +275,96 @@ export const sendPopupSkip = (deltaMs: number): void => {
     return;
   }
   popupWindow.webContents.send(POPUP_IPC_CHANNEL.skip, deltaMs);
+};
+
+let translationWindow: BrowserWindow | null = null;
+let translationSnapshot: TranslationPopupSnapshot = {
+  visible: false,
+  sourceLang: "en",
+  targetLang: "hi",
+  translatedText: "",
+  voiceSupported: false,
+  error: null,
+};
+
+const ensureTranslationWindow = (): BrowserWindow => {
+  if (translationWindow && !translationWindow.isDestroyed()) {
+    return translationWindow;
+  }
+
+  const win = new BrowserWindow({
+    width: 392,
+    height: 180,
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    resizable: false,
+    movable: true,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    roundedCorners: false,
+    show: false,
+    focusable: true,
+    webPreferences: {
+      preload: TRANSLATION_WINDOW_PRELOAD_WEBPACK_ENTRY,
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+
+  win.setAlwaysOnTop(true, "screen-saver");
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.on("close", (e) => {
+    if (!isQuitting) {
+      e.preventDefault();
+      win.hide();
+    }
+  });
+  win.webContents.on("did-finish-load", () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send("translationPopup:snapshot", translationSnapshot);
+    }
+  });
+  win.loadURL(TRANSLATION_WINDOW_WEBPACK_ENTRY);
+  translationWindow = win;
+  return win;
+};
+
+export const getTranslationPopupSnapshot = (): TranslationPopupSnapshot =>
+  translationSnapshot;
+
+export const showTranslationPopup = (
+  next: Omit<TranslationPopupSnapshot, "visible">
+): void => {
+  hidePopup();
+  translationSnapshot = { ...next, visible: true };
+  const win = ensureTranslationWindow();
+  const bounds = win.getBounds();
+  const { x, y } = getPopupPosition(getSettings().translationPopupPosition, {
+    width: bounds.width,
+    height: bounds.height,
+  });
+  win.setPosition(x, y, false);
+  if (!win.webContents.isLoading()) {
+    win.webContents.send("translationPopup:snapshot", translationSnapshot);
+  }
+  if (win.isVisible()) win.moveTop();
+  else win.showInactive();
+};
+
+export const hideTranslationPopup = (): void => {
+  translationSnapshot = { ...translationSnapshot, visible: false };
+  if (translationWindow && !translationWindow.isDestroyed()) {
+    if (!translationWindow.webContents.isLoading()) {
+      translationWindow.webContents.send(
+        "translationPopup:snapshot",
+        translationSnapshot
+      );
+    }
+    translationWindow.hide();
+  }
 };
 
 export const setMainWindow = (win: BrowserWindow | null): void => {

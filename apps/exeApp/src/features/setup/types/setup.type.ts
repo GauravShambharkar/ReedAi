@@ -6,12 +6,19 @@ export type BadgePosition = "topCenter" | "bottomCenter";
 
 export type StartupMode = "autoStart" | "manual";
 
-export type ShortcutSlot = "speak" | "skipBack" | "skipForward";
+export type TranslationOutputMode = "popup" | "directAudio";
+
+export type ShortcutSlot = "speak" | "skipBack" | "skipForward" | "translate";
 
 export interface SetupSettings {
   shortcut: string | null;
   skipBackShortcut: string | null;
   skipForwardShortcut: string | null;
+  translateShortcut: string | null;
+  translationSourceLang: string;
+  translationTargetLang: string;
+  translationPopupPosition: BadgePosition;
+  translationOutputMode: TranslationOutputMode;
   timerDisplay: TimerDisplayMode;
   badgePosition: BadgePosition;
   voice: string;
@@ -28,6 +35,10 @@ export interface SetupPreferencePatch {
   speechSpeed?: number;
   historyLimit?: number;
   startupMode?: StartupMode;
+  translationSourceLang?: string;
+  translationTargetLang?: string;
+  translationPopupPosition?: BadgePosition;
+  translationOutputMode?: TranslationOutputMode;
 }
 
 export interface OpenModelFolderResult {
@@ -76,6 +87,10 @@ export interface ModelStatus {
   downloadedBytes: number;
   /** Total bytes of the pinned model files. */
   totalBytes: number;
+  /** Available bytes on the selected install drive, when readable. */
+  freeBytes?: number | null;
+  /** Short readable warning when drive free space is below 500 MB. */
+  lowSpaceWarning?: string | null;
 }
 
 export interface VoiceOption {
@@ -114,6 +129,28 @@ export interface ReedAiAppBridge extends ReedAiHistoryBridge {
   chooseKokoroPath: () => Promise<ChooseKokoroPathResult>;
   getVoices: () => Promise<VoiceOption[]>;
   previewVoice: (voice: string) => Promise<VoicePreviewResult>;
+  getTranslationStatus: () => Promise<{ state: string; error: string | null; modelsDir: string }>;
+  getTranslationLanguages: () => Promise<{
+    ok: boolean;
+    installed: Array<{ code: string; name: string; targets: string[] }>;
+    available: Array<{
+      fromCode: string;
+      fromName: string;
+      toCode: string;
+      toName: string;
+      packageVersion: string;
+      installed: boolean;
+    }>;
+    error?: string;
+  }>;
+  installTranslationLanguage: (
+    fromCode: string,
+    toCode: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  uninstallTranslationLanguage: (
+    fromCode: string,
+    toCode: string
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 declare global {

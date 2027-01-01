@@ -239,6 +239,11 @@ const ModelLocation = ({
         >
           {location}
         </span>
+        {typeof status.freeBytes === "number" ? (
+          <span className="shrink-0 text-[10px] leading-tight text-zinc-500 tabular-nums">
+            · {formatBytes(status.freeBytes)} free
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={() => {
@@ -267,6 +272,11 @@ const ModelLocation = ({
           <TbFolder size={12} />
         </button>
       </div>
+      {status.lowSpaceWarning ? (
+        <p className="text-right text-[10px] leading-snug text-amber-400">
+          {status.lowSpaceWarning}
+        </p>
+      ) : null}
       {folderError ? (
         <p className="text-right text-[10px] text-red-400">{folderError}</p>
       ) : null}

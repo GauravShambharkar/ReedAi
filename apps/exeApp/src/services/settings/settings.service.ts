@@ -40,6 +40,32 @@ const sanitizeSettings = (raw: unknown): SetupSettings => {
       ? input.skipForwardShortcut.trim()
       : null;
 
+  const translateShortcut =
+    typeof input.translateShortcut === "string" &&
+    input.translateShortcut.trim().length > 0
+      ? input.translateShortcut.trim()
+      : null;
+
+  const translationSourceLang =
+    typeof input.translationSourceLang === "string" &&
+    input.translationSourceLang.trim().length > 0
+      ? input.translationSourceLang.trim()
+      : "auto";
+
+  const translationTargetLang =
+    typeof input.translationTargetLang === "string" &&
+    input.translationTargetLang.trim().length > 0
+      ? input.translationTargetLang.trim()
+      : "hi";
+
+  const translationPopupPosition: BadgePosition =
+    input.translationPopupPosition === "bottomCenter"
+      ? "bottomCenter"
+      : "topCenter";
+
+  const translationOutputMode =
+    input.translationOutputMode === "directAudio" ? "directAudio" : "popup";
+
   const timerDisplay: TimerDisplayMode =
     input.timerDisplay === "elapsedTotal" ? "elapsedTotal" : "elapsed";
 
@@ -70,6 +96,11 @@ const sanitizeSettings = (raw: unknown): SetupSettings => {
     shortcut,
     skipBackShortcut,
     skipForwardShortcut,
+    translateShortcut,
+    translationSourceLang,
+    translationTargetLang,
+    translationPopupPosition,
+    translationOutputMode,
     timerDisplay,
     badgePosition,
     voice,

@@ -13,7 +13,9 @@ import {
   cancelPlaybackWork,
   skipPlayback,
   speakSelectedText,
+  translateSelectedText,
 } from "./services/playback/playback.service";
+import { shutdownTranslationService } from "./services/translation/translation.service";
 import {
   initShortcutService,
   unregisterAllShortcuts,
@@ -123,6 +125,9 @@ if (!gotSingleInstanceLock) {
       onSpeak: triggerSpeak,
       onSkipBack: () => skipPlayback(-5_000),
       onSkipForward: () => skipPlayback(5_000),
+      onTranslate: () => {
+        void translateSelectedText();
+      },
     });
 
     const openMainWindow = (): BrowserWindow => {
@@ -162,6 +167,7 @@ app.on("before-quit", (event) => {
   isQuitting = true;
   setPopupQuitting(true);
   cancelPlaybackWork();
+  shutdownTranslationService();
   void shutdownKokoroService()
     .catch((): void => undefined)
     .finally(() => {

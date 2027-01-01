@@ -12,12 +12,13 @@ const SLOT_KEY: Record<
   ShortcutSlot,
   keyof Pick<
     SetupSettings,
-    "shortcut" | "skipBackShortcut" | "skipForwardShortcut"
+    "shortcut" | "skipBackShortcut" | "skipForwardShortcut" | "translateShortcut"
   >
 > = {
   speak: "shortcut",
   skipBack: "skipBackShortcut",
   skipForward: "skipForwardShortcut",
+  translate: "translateShortcut",
 };
 
 export const useShortcutRecorder = (slot: ShortcutSlot = "speak") => {

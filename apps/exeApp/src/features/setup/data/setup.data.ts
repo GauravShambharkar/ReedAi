@@ -22,6 +22,11 @@ export const DEFAULT_SETUP_SETTINGS: SetupSettings = {
   shortcut: null,
   skipBackShortcut: null,
   skipForwardShortcut: null,
+  translateShortcut: null,
+  translationSourceLang: "auto",
+  translationTargetLang: "hi",
+  translationPopupPosition: "topCenter",
+  translationOutputMode: "popup",
   timerDisplay: "elapsed",
   badgePosition: "topCenter",
   voice: KOKORO_DEFAULT_VOICE,
@@ -61,6 +66,10 @@ export const SETUP_IPC_CHANNEL = {
   chooseKokoroPath: "model:choosePath",
   getVoices: "kokoro:getVoices",
   previewVoice: "kokoro:previewVoice",
+  getTranslationStatus: "translation:getStatus",
+  getTranslationLanguages: "translation:getLanguages",
+  installTranslationLanguage: "translation:installLanguage",
+  uninstallTranslationLanguage: "translation:uninstallLanguage",
 } as const;
 
 export const TIMER_DISPLAY_OPTIONS: ReadonlyArray<{

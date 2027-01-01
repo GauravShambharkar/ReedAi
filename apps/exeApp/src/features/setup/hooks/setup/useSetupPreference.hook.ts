@@ -14,6 +14,18 @@ export const useSetupPreference = () => {
   const speechSpeed = useSetupStore((state) => state.settings.speechSpeed);
   const historyLimit = useSetupStore((state) => state.settings.historyLimit);
   const startupMode = useSetupStore((state) => state.settings.startupMode);
+  const translationSourceLang = useSetupStore(
+    (state) => state.settings.translationSourceLang
+  );
+  const translationTargetLang = useSetupStore(
+    (state) => state.settings.translationTargetLang
+  );
+  const translationPopupPosition = useSetupStore(
+    (state) => state.settings.translationPopupPosition
+  );
+  const translationOutputMode = useSetupStore(
+    (state) => state.settings.translationOutputMode
+  );
 
   const updatePreference = useCallback(
     async (patch: SetupPreferencePatch): Promise<void> => {
@@ -75,6 +87,34 @@ export const useSetupPreference = () => {
     [updatePreference]
   );
 
+  const setTranslationSourceLang = useCallback(
+    (value: string): void => {
+      void updatePreference({ translationSourceLang: value });
+    },
+    [updatePreference]
+  );
+
+  const setTranslationTargetLang = useCallback(
+    (value: string): void => {
+      void updatePreference({ translationTargetLang: value });
+    },
+    [updatePreference]
+  );
+
+  const setTranslationPopupPosition = useCallback(
+    (value: BadgePosition): void => {
+      void updatePreference({ translationPopupPosition: value });
+    },
+    [updatePreference]
+  );
+
+  const setTranslationOutputMode = useCallback(
+    (value: "popup" | "directAudio"): void => {
+      void updatePreference({ translationOutputMode: value });
+    },
+    [updatePreference]
+  );
+
   return {
     timerDisplay,
     badgePosition,
@@ -82,11 +122,19 @@ export const useSetupPreference = () => {
     speechSpeed,
     historyLimit,
     startupMode,
+    translationSourceLang,
+    translationTargetLang,
+    translationPopupPosition,
+    translationOutputMode,
     setTimerDisplay,
     setBadgePosition,
     setVoice,
     setSpeechSpeed,
     setHistoryLimit,
     setStartupMode,
+    setTranslationSourceLang,
+    setTranslationTargetLang,
+    setTranslationPopupPosition,
+    setTranslationOutputMode,
   };
 };

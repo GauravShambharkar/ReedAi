@@ -10,21 +10,24 @@ export interface ShortcutHandlers {
   onSpeak: () => void;
   onSkipBack?: () => void;
   onSkipForward?: () => void;
+  onTranslate?: () => void;
 }
 
 const SLOT_SETTING_KEY: Record<
   ShortcutSlot,
-  "shortcut" | "skipBackShortcut" | "skipForwardShortcut"
+  "shortcut" | "skipBackShortcut" | "skipForwardShortcut" | "translateShortcut"
 > = {
   speak: "shortcut",
   skipBack: "skipBackShortcut",
   skipForward: "skipForwardShortcut",
+  translate: "translateShortcut",
 };
 
 const ALL_SLOTS: ReadonlyArray<ShortcutSlot> = [
   "speak",
   "skipBack",
   "skipForward",
+  "translate",
 ];
 
 let handlers: ShortcutHandlers = {
@@ -33,7 +36,9 @@ let handlers: ShortcutHandlers = {
 let capturingSlot: ShortcutSlot | null = null;
 
 export const normalizeShortcutSlot = (value: unknown): ShortcutSlot =>
-  value === "skipBack" || value === "skipForward" ? value : "speak";
+  value === "skipBack" || value === "skipForward" || value === "translate"
+    ? value
+    : "speak";
 
 const getSlotAccelerator = (
   settings: SetupSettings,
@@ -53,6 +58,10 @@ const invokeSlotHandler = (slot: ShortcutSlot): void => {
   }
   if (slot === "skipForward") {
     handlers.onSkipForward?.();
+    return;
+  }
+  if (slot === "translate") {
+    handlers.onTranslate?.();
     return;
   }
   handlers.onSpeak();

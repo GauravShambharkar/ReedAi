@@ -25,13 +25,17 @@ import {
   type SynthesizedSpeech,
 } from "../kokoro/kokoro.service";
 import { getSettings } from "../settings/settings.service";
+import { getKokoroVoiceForLang } from "../translation/translation.config";
+import { translateText } from "../translation/translation.service";
 import {
   getPopupSnapshot,
   hidePopup,
+  hideTranslationPopup,
   isPopupVisible,
   sendPopupSkip,
   setPopupAudio,
   showPopup,
+  showTranslationPopup,
   updatePopupSnapshot,
 } from "../window/window.service";
 
@@ -409,6 +413,104 @@ export const skipPlayback = (deltaMs: number): void => {
   const { phase } = getPopupSnapshot();
   if (phase !== "playing" && phase !== "paused" && phase !== "done") return;
   sendPopupSkip(deltaMs);
+};
+
+/**
+ * Captures selected text, translates it offline, and shows the result in the
+ * dedicated Translation popup window (keeping the TTS badge untouched).
+ */
+export const translateSelectedText = async (): Promise<void> => {
+  if (isSelectionCaptureInFlight()) return;
+
+  const { token, signal } = beginRun();
+  const capture = await captureSelectedText();
+  if (!isCurrentRun(token)) return;
+  if ("reason" in capture) {
+    if (capture.reason === "busy") return;
+    showTranslationPopup({
+      sourceLang: "auto",
+      targetLang: getSettings().translationTargetLang,
+      translatedText: "",
+      voiceSupported: false,
+      error: capture.message,
+    });
+    return;
+  }
+
+  const {
+    translationSourceLang,
+    translationTargetLang,
+    translationOutputMode,
+  } = getSettings();
+  const translated = await translateText(
+    capture.text,
+    translationSourceLang,
+    translationTargetLang
+  );
+  if (!isCurrentRun(token) || signal.aborted) return;
+
+  if (!translated.ok || !translated.translatedText) {
+    showTranslationPopup({
+      sourceLang: translationSourceLang,
+      targetLang: translationTargetLang,
+      translatedText: "",
+      voiceSupported: false,
+      error: translated.error ?? "Translation failed.",
+    });
+    return;
+  }
+
+  if (translationOutputMode === "directAudio") {
+    hideTranslationPopup();
+    await speakTextDirect(translated.translatedText, translationTargetLang);
+    return;
+  }
+
+  showTranslationPopup({
+    sourceLang: translated.detectedSourceLang ?? translationSourceLang,
+    targetLang: translationTargetLang,
+    translatedText: translated.translatedText,
+    voiceSupported: true,
+    error: null,
+  });
+};
+
+/** Speaks translated text directly through the Kokoro TTS badge. */
+export const speakTextDirect = async (
+  text: string,
+  targetLang?: string
+): Promise<void> => {
+  const { token, signal } = beginRun();
+  if (!isKokoroInstalled()) {
+    showFailure(
+      "modelMissing",
+      "Kokoro isn't downloaded yet. Open ReedAi and click Download Kokoro."
+    );
+    return;
+  }
+  const { voice, speechSpeed } = getSettings();
+  const resolvedVoice =
+    (targetLang ? getKokoroVoiceForLang(targetLang) : null) ?? voice;
+  try {
+    const speech = await synthesizeSpeech({
+      text,
+      voice: resolvedVoice,
+      speed: speechSpeed,
+      signal,
+    });
+    if (!isCurrentRun(token) || signal.aborted) return;
+    playAudio({
+      playbackId: speech.requestId,
+      wavBytes: speech.wavBytes,
+      durationMs: speech.durationMs,
+      peaks: speech.peaks,
+      voice: speech.voice,
+      truncated: false,
+    });
+  } catch (error) {
+    if (!isCurrentRun(token) || signal.aborted) return;
+    showFailure(getFailurePhase(error), getSpeakableError(error));
+  }
 };
 
 /** Called when the user dismisses the badge mid-request. */

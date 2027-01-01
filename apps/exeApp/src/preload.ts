@@ -83,6 +83,18 @@ const appBridge: ReedAiAppBridge = {
   previewVoice: (voice: string): Promise<VoicePreviewResult> =>
     ipcRenderer.invoke(SETUP_IPC_CHANNEL.previewVoice, voice),
 
+  getTranslationStatus: () =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.getTranslationStatus),
+
+  getTranslationLanguages: () =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.getTranslationLanguages),
+
+  installTranslationLanguage: (fromCode: string, toCode: string) =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.installTranslationLanguage, fromCode, toCode),
+
+  uninstallTranslationLanguage: (fromCode: string, toCode: string) =>
+    ipcRenderer.invoke(SETUP_IPC_CHANNEL.uninstallTranslationLanguage, fromCode, toCode),
+
   list: (): Promise<HistoryListResult> =>
     ipcRenderer.invoke(HISTORY_IPC_CHANNEL.list),
 

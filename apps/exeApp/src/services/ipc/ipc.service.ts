@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, screen } from "electron";
+import { BrowserWindow, clipboard, dialog, ipcMain, screen } from "electron";
 import { HISTORY_IPC_CHANNEL } from "../../features/history/data/history.data";
 import type { HistoryListResult } from "../../features/history/types/history.type";
 import { POPUP_IPC_CHANNEL } from "../../features/player/data/player.data";
@@ -28,9 +28,16 @@ import {
   subscribeModelStatus,
 } from "../kokoro/kokoro.service";
 import {
+  getTranslationLanguages,
+  getTranslationStatus,
+  installTranslationLanguage,
+  uninstallTranslationLanguage,
+} from "../translation/translation.service";
+import {
   cancelPlaybackWork,
   playHistoryEntry,
   previewVoice,
+  speakTextDirect,
   stopPlayback,
 } from "../playback/playback.service";
 import {
@@ -51,7 +58,9 @@ import {
   getPopupAudio,
   getPopupPreferences,
   getPopupSnapshot,
+  getTranslationPopupSnapshot,
   hidePopup,
+  hideTranslationPopup,
   repositionPopup,
   sendToMainWindow,
   setPopupMouseEvents,
@@ -142,6 +151,30 @@ const handlePreferencesUpdate = (patch: unknown) => {
       candidate.startupMode === "manual"
     ) {
       nextPatch.startupMode = candidate.startupMode;
+    }
+    if (
+      typeof candidate.translationSourceLang === "string" &&
+      candidate.translationSourceLang.trim().length > 0
+    ) {
+      nextPatch.translationSourceLang = candidate.translationSourceLang.trim();
+    }
+    if (
+      typeof candidate.translationTargetLang === "string" &&
+      candidate.translationTargetLang.trim().length > 0
+    ) {
+      nextPatch.translationTargetLang = candidate.translationTargetLang.trim();
+    }
+    if (
+      candidate.translationPopupPosition === "topCenter" ||
+      candidate.translationPopupPosition === "bottomCenter"
+    ) {
+      nextPatch.translationPopupPosition = candidate.translationPopupPosition;
+    }
+    if (
+      candidate.translationOutputMode === "popup" ||
+      candidate.translationOutputMode === "directAudio"
+    ) {
+      nextPatch.translationOutputMode = candidate.translationOutputMode;
     }
   }
 
@@ -272,6 +305,30 @@ export const registerIpcHandlers = (): void => {
     }
   );
   ipcMain.handle(SETUP_IPC_CHANNEL.getVoices, () => getKokoroVoices());
+  ipcMain.handle(SETUP_IPC_CHANNEL.getTranslationStatus, () =>
+    getTranslationStatus()
+  );
+  ipcMain.handle(SETUP_IPC_CHANNEL.getTranslationLanguages, () =>
+    getTranslationLanguages()
+  );
+  ipcMain.handle(
+    SETUP_IPC_CHANNEL.installTranslationLanguage,
+    (_event, fromCode: unknown, toCode: unknown) => {
+      if (typeof fromCode !== "string" || typeof toCode !== "string") {
+        return { ok: false, error: "Invalid language codes." };
+      }
+      return installTranslationLanguage(fromCode, toCode);
+    }
+  );
+  ipcMain.handle(
+    SETUP_IPC_CHANNEL.uninstallTranslationLanguage,
+    (_event, fromCode: unknown, toCode: unknown) => {
+      if (typeof fromCode !== "string" || typeof toCode !== "string") {
+        return { ok: false, error: "Invalid language codes." };
+      }
+      return uninstallTranslationLanguage(fromCode, toCode);
+    }
+  );
   ipcMain.handle(
     SETUP_IPC_CHANNEL.previewVoice,
     async (_event, voice: unknown): Promise<VoicePreviewResult> => {
@@ -298,6 +355,30 @@ export const registerIpcHandlers = (): void => {
   ipcMain.handle(HISTORY_IPC_CHANNEL.clear, (): HistoryListResult =>
     clearHistory()
   );
+
+  ipcMain.handle("translationPopup:getSnapshot", () =>
+    getTranslationPopupSnapshot()
+  );
+  ipcMain.on("translationPopup:close", () => hideTranslationPopup());
+  ipcMain.on("translationPopup:speak", (_event, payload: unknown) => {
+    if (payload && typeof payload === "object") {
+      const { text, targetLang } = payload as {
+        text?: unknown;
+        targetLang?: unknown;
+      };
+      if (typeof text === "string" && text.trim()) {
+        void speakTextDirect(
+          text.trim(),
+          typeof targetLang === "string" ? targetLang : undefined
+        );
+      }
+    }
+  });
+  ipcMain.on("translationPopup:copy", (_event, text: unknown) => {
+    if (typeof text === "string" && text.length > 0) {
+      clipboard.writeText(text);
+    }
+  });
 
   subscribeModelStatus((status) => {
     sendToMainWindow(SETUP_IPC_CHANNEL.modelStatus, status);

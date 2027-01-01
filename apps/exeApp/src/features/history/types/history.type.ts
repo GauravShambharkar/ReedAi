@@ -9,6 +9,7 @@ export interface HistoryEntry {
   audioFileName: string;
   sizeBytes: number;
   truncated: boolean;
+  kind?: "tts" | "translation";
 }
 
 export interface HistoryListResult {
