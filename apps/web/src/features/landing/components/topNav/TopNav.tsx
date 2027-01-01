@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { GITHUB_URL } from "../../data/landing.data";
 import { DownloadIcon, ReedAiMark } from "../landingIcons/LandingIcons";
@@ -10,8 +13,29 @@ const navLinks = [
 ];
 
 export const TopNav = () => {
+  const [mounted, setMounted] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#09090b]/80 backdrop-blur-xl">
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ease-out ${
+        mounted ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"
+      } ${
+        scrolled
+          ? "bg-gradient-to-b from-[#09090b] via-[#09090b]/80 to-transparent pb-4"
+          : "bg-gradient-to-b from-[#09090b]/90 via-[#09090b]/50 to-transparent pb-3"
+      }`}
+    >
       <div className="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
         <a
           href="#top"
