@@ -52,7 +52,9 @@ export const useBadgeDemo = () => {
     if (!isPlaying) return;
 
     intervalRef.current = window.setInterval(() => {
-      setProgress((current) => (current >= 100 ? 0 : current + 0.75));
+      setProgress((current) =>
+        current >= 100 ? 0 : current + 100 / (DEMO_DURATION_SECONDS * 10)
+      );
     }, 100);
 
     return () => {
