@@ -7,6 +7,7 @@ import {
   TbCopy,
   TbDatabase,
   TbPlayerPlayFilled,
+  TbPlayerStopFilled,
   TbX,
 } from "react-icons/tb";
 import {
@@ -211,7 +212,12 @@ export const TranslationSection = () => {
                     onClick={handleTogglePlay}
                     className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.1]"
                   >
-                    <TbPlayerPlayFilled size={10} />
+                    {isPlaying ? (
+                      <TbPlayerStopFilled size={10} className="text-red-600" />
+                    ) : (
+                      <TbPlayerPlayFilled size={10} className="text-green-700" />
+                    )}
+
                     {isPlaying ? "Stop" : "Play"}
                   </button>
                 </div>
