@@ -11,6 +11,7 @@ export interface TranslationPopupSnapshot {
   translatedText: string;
   voiceSupported: boolean;
   error: string | null;
+  isLoading?: boolean;
 }
 
 export interface ReedAiTranslationBridge {

@@ -423,25 +423,34 @@ export const translateSelectedText = async (): Promise<void> => {
   if (isSelectionCaptureInFlight()) return;
 
   const { token, signal } = beginRun();
+  const {
+    translationSourceLang,
+    translationTargetLang,
+  } = getSettings();
+  showTranslationPopup({
+    sourceLang: translationSourceLang,
+    targetLang: translationTargetLang,
+    translatedText: "",
+    voiceSupported: false,
+    error: null,
+    isLoading: true,
+  });
+
   const capture = await captureSelectedText();
   if (!isCurrentRun(token)) return;
   if ("reason" in capture) {
     if (capture.reason === "busy") return;
     showTranslationPopup({
       sourceLang: "auto",
-      targetLang: getSettings().translationTargetLang,
+      targetLang: translationTargetLang,
       translatedText: "",
       voiceSupported: false,
       error: capture.message,
+      isLoading: false,
     });
     return;
   }
 
-  const {
-    translationSourceLang,
-    translationTargetLang,
-    translationOutputMode,
-  } = getSettings();
   const translated = await translateText(
     capture.text,
     translationSourceLang,
@@ -460,18 +469,13 @@ export const translateSelectedText = async (): Promise<void> => {
     return;
   }
 
-  if (translationOutputMode === "directAudio") {
-    hideTranslationPopup();
-    await speakTextDirect(translated.translatedText, translationTargetLang);
-    return;
-  }
-
   showTranslationPopup({
     sourceLang: translated.detectedSourceLang ?? translationSourceLang,
     targetLang: translationTargetLang,
     translatedText: translated.translatedText,
-    voiceSupported: true,
+    voiceSupported: false,
     error: null,
+    isLoading: false,
   });
 };
 
@@ -489,8 +493,15 @@ export const speakTextDirect = async (
     return;
   }
   const { voice, speechSpeed } = getSettings();
-  const resolvedVoice =
-    (targetLang ? getKokoroVoiceForLang(targetLang) : null) ?? voice;
+  const langVoice = targetLang ? getKokoroVoiceForLang(targetLang) : undefined;
+  if (targetLang && langVoice === null) {
+    showFailure(
+      "error",
+      `Speech is not available for ${targetLang.toUpperCase()} yet.`
+    );
+    return;
+  }
+  const resolvedVoice = langVoice ?? voice;
   try {
     const speech = await synthesizeSpeech({
       text,

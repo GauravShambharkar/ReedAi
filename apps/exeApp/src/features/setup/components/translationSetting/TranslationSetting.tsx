@@ -84,18 +84,28 @@ export const TranslationSetting = () => {
   }, [toQuery]);
 
   const effectiveFrom = translationSourceLang === "auto" ? "en" : translationSourceLang;
+  const isSameLanguage = effectiveFrom === translationTargetLang;
   const pairKey = `${effectiveFrom}->${translationTargetLang}`;
   const isPairInstalled = installedPairs.has(pairKey);
 
   const handleInstall = async (): Promise<void> => {
     const bridge = window.reedAiApp;
     if (!bridge || isInstalling) return;
+    if (isSameLanguage) {
+      setStatusMsg("Source and target languages must be different.");
+      return;
+    }
     setIsInstalling(true);
     setStatusMsg(null);
     try {
       const res = await bridge.installTranslationLanguage(effectiveFrom, translationTargetLang);
       if (!res.ok) {
-        setStatusMsg(res.error ?? "Failed to install language package.");
+        const raw = res.error ?? "Failed to install language package.";
+        const friendly =
+          raw.includes("Unauthorized") || raw.includes("404")
+            ? `Offline model not available for ${effectiveFrom} → ${translationTargetLang}.`
+            : raw;
+        setStatusMsg(friendly);
       } else {
         await refreshLanguages();
       }
@@ -241,10 +251,14 @@ export const TranslationSetting = () => {
               type="button"
               data-ruido="tap"
               aria-label={`Download ${effectiveFrom} → ${translationTargetLang} for offline translation`}
-              title={`Download ${effectiveFrom} → ${translationTargetLang} for offline translation`}
+              title={
+                isSameLanguage
+                  ? "Select a different target language"
+                  : `Download ${effectiveFrom} → ${translationTargetLang} for offline translation`
+              }
               onClick={() => void handleInstall()}
-              disabled={isInstalling}
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] disabled:opacity-50"
+              disabled={isInstalling || isSameLanguage}
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isInstalling ? <TbLoader2 size={13} className="animate-spin" /> : <TbDownload size={13} />}
             </button>
