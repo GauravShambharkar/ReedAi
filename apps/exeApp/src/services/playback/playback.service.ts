@@ -26,7 +26,14 @@ import {
 } from "../kokoro/kokoro.service";
 import { getSettings } from "../settings/settings.service";
 import { getKokoroVoiceForLang } from "../translation/translation.config";
-import { translateText } from "../translation/translation.service";
+import {
+  installMmsTtsVoice,
+  isMmsTtsVoiceInstalled,
+  synthesizeMmsTts,
+  translateText,
+} from "../translation/translation.service";
+import { isMmsTtsSupportedForLang } from "../translation/translation.config";
+import { computePeaks, encodeWavPcm16 } from "../../shared/audio.util";
 import {
   getPopupSnapshot,
   hidePopup,
@@ -426,15 +433,20 @@ export const translateSelectedText = async (): Promise<void> => {
   const {
     translationSourceLang,
     translationTargetLang,
+    translationOutputMode,
   } = getSettings();
-  showTranslationPopup({
-    sourceLang: translationSourceLang,
-    targetLang: translationTargetLang,
-    translatedText: "",
-    voiceSupported: false,
-    error: null,
-    isLoading: true,
-  });
+  if (translationOutputMode !== "directAudio") {
+    showTranslationPopup({
+      sourceLang: translationSourceLang,
+      targetLang: translationTargetLang,
+      translatedText: "",
+      voiceSupported: false,
+      error: null,
+      isLoading: true,
+    });
+  } else {
+    hideTranslationPopup();
+  }
 
   const capture = await captureSelectedText();
   if (!isCurrentRun(token)) return;
@@ -469,35 +481,75 @@ export const translateSelectedText = async (): Promise<void> => {
     return;
   }
 
+  if (translationOutputMode === "directAudio") {
+    hideTranslationPopup();
+    await speakTextDirect(translated.translatedText, translationTargetLang);
+    return;
+  }
+
   showTranslationPopup({
     sourceLang: translated.detectedSourceLang ?? translationSourceLang,
     targetLang: translationTargetLang,
     translatedText: translated.translatedText,
-    voiceSupported: false,
+    voiceSupported: true,
     error: null,
     isLoading: false,
   });
 };
 
-/** Speaks translated text directly through the Kokoro TTS badge. */
+/** Speaks translated text directly through Kokoro (English) or MMS-TTS (other languages). */
 export const speakTextDirect = async (
   text: string,
   targetLang?: string
 ): Promise<void> => {
   const { token, signal } = beginRun();
+  const { voice, speechSpeed } = getSettings();
+  const langVoice = targetLang ? getKokoroVoiceForLang(targetLang) : undefined;
+
+  if (targetLang && langVoice === null) {
+    if (!isMmsTtsSupportedForLang(targetLang)) {
+      showFailure(
+        "error",
+        `Audio is not available for ${targetLang.toUpperCase()} yet.`
+      );
+      return;
+    }
+    try {
+      if (!isMmsTtsVoiceInstalled(targetLang)) {
+        const installed = await installMmsTtsVoice(targetLang);
+        if (!isCurrentRun(token) || signal.aborted) return;
+        if (!installed.ok) {
+          showFailure(
+            "error",
+            installed.error ?? `Failed to download ${targetLang.toUpperCase()} voice.`
+          );
+          return;
+        }
+      }
+      const { samples, sampleRate } = await synthesizeMmsTts(text, targetLang);
+      if (!isCurrentRun(token) || signal.aborted) return;
+      const wavBytes = encodeWavPcm16(samples, sampleRate);
+      const durationMs = Math.round((samples.length / sampleRate) * 1000);
+      const peaks = computePeaks(samples, TTS_PEAK_BUCKETS);
+      playAudio({
+        playbackId: `mms-${Date.now()}`,
+        wavBytes,
+        durationMs,
+        peaks,
+        voice: `mms-tts-${targetLang}`,
+        truncated: false,
+      });
+    } catch (error) {
+      if (!isCurrentRun(token) || signal.aborted) return;
+      showFailure("error", error instanceof Error ? error.message : String(error));
+    }
+    return;
+  }
+
   if (!isKokoroInstalled()) {
     showFailure(
       "modelMissing",
       "Kokoro isn't downloaded yet. Open ReedAi and click Download Kokoro."
-    );
-    return;
-  }
-  const { voice, speechSpeed } = getSettings();
-  const langVoice = targetLang ? getKokoroVoiceForLang(targetLang) : undefined;
-  if (targetLang && langVoice === null) {
-    showFailure(
-      "error",
-      `Speech is not available for ${targetLang.toUpperCase()} yet.`
     );
     return;
   }

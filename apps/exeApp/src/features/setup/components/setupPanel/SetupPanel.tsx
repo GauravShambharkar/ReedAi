@@ -7,6 +7,7 @@ import { StartupModeSetting } from "../startupModeSetting/StartupModeSetting";
 import { TimerDisplaySetting } from "../timerDisplaySetting/TimerDisplaySetting";
 import { TranslationPositionSetting } from "../translationPositionSetting/TranslationPositionSetting";
 import { TranslationSetting } from "../translationSetting/TranslationSetting";
+import { TranslationOutputSetting } from "../translationOutputSetting/TranslationOutputSetting";
 import { VoiceSetting } from "../voiceSetting/VoiceSetting";
 
 export const SetupPanel = () => {
@@ -51,6 +52,7 @@ export const SetupPanel = () => {
             description="Global shortcut to translate selected text offline and speak it."
           />
           <TranslationSetting />
+          <TranslationOutputSetting />
         </section>
       </div>
 

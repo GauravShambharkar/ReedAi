@@ -5,6 +5,7 @@ import path from "node:path";
 import { resolveKokoroRoot } from "../kokoro/kokoro.service";
 import {
   TRANSLATION_REQUEST_TIMEOUT_MS,
+  getMmsTtsModelForLang,
   isKokoroVoiceSupportedForLang,
 } from "./translation.config";
 import type {
@@ -218,6 +219,78 @@ export const translateText = async (
       error: error instanceof Error ? error.message : String(error),
     };
   }
+};
+
+const getMmsTtsDir = (langCode: string): string | null => {
+  const modelId = getMmsTtsModelForLang(langCode);
+  if (!modelId) return null;
+  return path.join(getModelsDir(), ...modelId.split("/"));
+};
+
+export const isMmsTtsVoiceInstalled = (langCode: string): boolean => {
+  const dir = getMmsTtsDir(langCode);
+  if (!dir) return false;
+  return fs.existsSync(path.join(dir, ".ready"));
+};
+
+export const installMmsTtsVoice = async (
+  langCode: string
+): Promise<{ ok: boolean; error?: string }> => {
+  const dir = getMmsTtsDir(langCode);
+  if (!dir) {
+    return {
+      ok: false,
+      error: `No offline MMS-TTS voice available for "${langCode}".`,
+    };
+  }
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    await sendWorkerRequest(
+      { type: "installTts", langCode },
+      10 * 60_000
+    );
+    fs.writeFileSync(path.join(dir, ".ready"), new Date().toISOString(), "utf8");
+    return { ok: true };
+  } catch (error) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup errors.
+    }
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
+export const uninstallMmsTtsVoice = (
+  langCode: string
+): { ok: boolean; error?: string } => {
+  const dir = getMmsTtsDir(langCode);
+  if (!dir) return { ok: true };
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
+export const synthesizeMmsTts = async (
+  text: string,
+  langCode: string
+): Promise<{ samples: Float32Array; sampleRate: number }> => {
+  const res = await sendWorkerRequest(
+    { type: "speak", text, langCode },
+    120_000
+  );
+  const raw = Array.isArray(res.audio) ? (res.audio as number[]) : [];
+  const sampleRate = Number(res.samplingRate) || 16_000;
+  return { samples: new Float32Array(raw), sampleRate };
 };
 
 export const shutdownTranslationService = (): void => {

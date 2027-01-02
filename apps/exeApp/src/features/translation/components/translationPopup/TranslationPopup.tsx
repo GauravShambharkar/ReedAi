@@ -1,6 +1,6 @@
 import { play } from "@anaarsonist/ruido";
 import { useEffect, useState } from "react";
-import { TbCheck, TbCopy, TbX } from "react-icons/tb";
+import { TbCheck, TbCopy, TbPlayerPlayFilled, TbX } from "react-icons/tb";
 import type { TranslationPopupSnapshot } from "../../../../translationPreload";
 
 declare global {
@@ -69,6 +69,15 @@ export const TranslationPopup = () => {
   };
 
 
+  const handleSpeak = (): void => {
+    if (!snapshot.translatedText) return;
+    void play("tap");
+    window.reedAiTranslation?.speak(
+      snapshot.translatedText,
+      snapshot.targetLang
+    );
+  };
+
   return (
     <div className="flex h-full w-full items-center justify-center p-2 font-sans antialiased select-none">
       <div className="relative flex w-full max-w-[360px] flex-col gap-1.5 rounded-[16px] border border-white/10 bg-[#111114] p-1 shadow-[0_10px_18px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]">
@@ -107,6 +116,15 @@ export const TranslationPopup = () => {
             >
               {copied ? <TbCheck size={11} className="text-emerald-400" /> : <TbCopy size={11} />}
               {copied ? "Copied" : "Copy"}
+            </button>
+            <button
+              type="button"
+              onClick={handleSpeak}
+              title="Speak translated text"
+              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.1]"
+            >
+              <TbPlayerPlayFilled size={10} />
+              Play
             </button>
           </div>
         ) : null}
