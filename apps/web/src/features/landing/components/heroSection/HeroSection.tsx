@@ -56,7 +56,7 @@ export const HeroSection = () => {
         className="pointer-events-none absolute top-24 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(36,65,224,0.13)_0%,transparent_65%)] blur-3xl"
       />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center text-center">
+      <div className="relative max-[700px]:mt-10 mx-auto flex w-full max-w-6xl flex-col items-center text-center">
         <h1 className="max-w-4xl text-[44px] leading-[1.04] font-medium tracking-[-0.045em] text-white sm:text-6xl lg:text-[76px]">
           <span
             className={`-mx-2 rounded-xl px-2 transition-all duration-500 ease-out ${
@@ -70,9 +70,7 @@ export const HeroSection = () => {
           <span
             aria-hidden={!activeKeycap}
             className={`inline-flex h-9 items-center justify-center overflow-hidden align-middle transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-11 ${
-              activeKeycap
-                ? "mx-1.5 w-[68px] sm:w-[82px]"
-                : "mx-0 w-0"
+              activeKeycap ? "mx-1.5 w-[68px] sm:w-[82px]" : "mx-0 w-0"
             }`}
           >
             {activeKeycap ? (

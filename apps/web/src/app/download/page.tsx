@@ -24,9 +24,7 @@ const RELEASES = [
       "Fastest startup & lowest disk footprint (~700 MB installed)",
       "Both TTS and Translation work 100% offline",
     ],
-    cons: [
-      "Kokoro-82M ONNX voice synthesis is English-focused",
-    ],
+    cons: ["Kokoro-82M ONNX voice synthesis is English-focused"],
   },
   {
     version: "v2.0.0",
@@ -45,10 +43,7 @@ const RELEASES = [
       "2–3x faster CPU inference than v1",
       "No Python or PyTorch installation",
     ],
-    cons: [
-      "No offline translation feature",
-      "No drive free-space warning",
-    ],
+    cons: ["No offline translation feature", "No drive free-space warning"],
   },
   {
     version: "v1.0.0",
@@ -63,9 +58,7 @@ const RELEASES = [
       "Local speech history with configurable limit",
       "Kokoro-FastAPI HTTP server on 127.0.0.1:8880",
     ],
-    pros: [
-      "Supports full PyTorch Kokoro-FastAPI feature set",
-    ],
+    pros: ["Supports full PyTorch Kokoro-FastAPI feature set"],
     cons: [
       "Requires ~2 GB Python + PyTorch download",
       "Slower fp32 CPU inference (3–4s per line)",
@@ -102,7 +95,7 @@ export default function DownloadPage() {
             href={latest.downloadUrl}
             download
             data-ruido="tap"
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-[11px] border border-blue-300/35 bg-[linear-gradient(180deg,#3658f7_0%,#2441e0_52%,#1a34cc_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.55),0_1px_0_rgba(9,20,92,0.9),inset_0_1px_0_rgba(255,255,255,0.26)] transition-transform active:translate-y-[1px]"
+            className="inline-flex w-fit h-10 shrink-0 items-center justify-center rounded-[11px] border border-blue-300/35 bg-[linear-gradient(180deg,#3658f7_0%,#2441e0_52%,#1a34cc_100%)] p-[3px] shadow-[0_4px_10px_rgba(0,0,0,0.55),0_1px_0_rgba(9,20,92,0.9),inset_0_1px_0_rgba(255,255,255,0.26)] transition-transform active:translate-y-[1px]"
           >
             <span className="flex h-full items-center justify-center gap-2 rounded-[8px] bg-[linear-gradient(180deg,#1732bf_0%,#10268f_100%)] px-3.5 text-xs font-semibold tracking-[0.01em] text-[#f2f5ff] shadow-[inset_0_2px_4px_rgba(3,10,61,0.5),inset_0_-1px_0_rgba(255,255,255,0.08)]">
               <TbDownload size={14} />
@@ -122,7 +115,7 @@ export default function DownloadPage() {
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center max-[700px]:w-full max-[700px]:justify-between gap-3">
                   <h2 className="text-2xl font-semibold text-white">
                     {release.version}
                   </h2>
@@ -136,10 +129,14 @@ export default function DownloadPage() {
                     {release.badge}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-zinc-500">
-                  <span>{release.date}</span>
-                  <span>·</span>
-                  <span>{release.size}</span>
+                <div className="flex items-center justify-between w-full gap-3 text-xs text-zinc-500">
+                  <div className="">
+                    <span>{release.date}</span>
+                    {" "}
+                    <span>·</span>
+                    {" "}
+                    <span>{release.size}</span>
+                  </div>
                   <a
                     href={release.downloadUrl}
                     download
@@ -164,7 +161,10 @@ export default function DownloadPage() {
                   <ul className="mt-2.5 flex flex-col gap-1.5 text-xs text-zinc-400">
                     {release.features.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <TbCheck size={13} className="mt-0.5 shrink-0 text-zinc-300" />
+                        <TbCheck
+                          size={13}
+                          className="mt-0.5 shrink-0 text-zinc-300"
+                        />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -177,7 +177,10 @@ export default function DownloadPage() {
                   <ul className="mt-2.5 flex flex-col gap-1.5 text-xs text-zinc-400">
                     {release.pros.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <TbCheck size={13} className="mt-0.5 shrink-0 text-emerald-400" />
+                        <TbCheck
+                          size={13}
+                          className="mt-0.5 shrink-0 text-emerald-400"
+                        />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -190,7 +193,10 @@ export default function DownloadPage() {
                   <ul className="mt-2.5 flex flex-col gap-1.5 text-xs text-zinc-400">
                     {release.cons.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <TbMinus size={13} className="mt-0.5 shrink-0 text-amber-400" />
+                        <TbMinus
+                          size={13}
+                          className="mt-0.5 shrink-0 text-amber-400"
+                        />
                         <span>{item}</span>
                       </li>
                     ))}
