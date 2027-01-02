@@ -97,7 +97,7 @@ export const ShortcutDemo = () => {
         <KeyboardIcon className="h-4 w-4" />
         <span className="text-xs font-medium">Shortcuts</span>
       </div>
-      <h3 className="mt-5 font-instrument text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-3xl">
+      <h3 className="mt-5 text-2xl leading-tight font-medium tracking-[-0.03em] text-white sm:text-3xl">
         Shortcuts that fit your hands.
       </h3>
       <p className="mt-4 text-sm leading-relaxed text-zinc-400">

@@ -30,7 +30,7 @@ export const FeaturesSection = () => {
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="max-w-2xl">
-          <h2 className="font-instrument text-3xl leading-[1.08] font-semibold tracking-[-0.035em] text-white sm:text-5xl">
+          <h2 className="text-3xl leading-[1.08] font-medium tracking-[-0.035em] text-white sm:text-5xl">
             Small on screen. Thoughtful everywhere else.
           </h2>
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
@@ -48,7 +48,7 @@ export const FeaturesSection = () => {
                 Floating playback badge
               </span>
             </div>
-            <h3 className="mt-5 max-w-md font-instrument text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-3xl">
+            <h3 className="mt-5 max-w-md text-2xl leading-tight font-medium tracking-[-0.03em] text-white sm:text-3xl">
               A badge, not another window.
             </h3>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-400">
@@ -103,7 +103,7 @@ export const FeaturesSection = () => {
               <WaveIcon className="h-4 w-4" />
               <span className="text-xs font-medium">Voices</span>
             </div>
-            <h3 className="mt-5 font-instrument text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-3xl">
+            <h3 className="mt-5 text-2xl leading-tight font-medium tracking-[-0.03em] text-white sm:text-3xl">
               English, in your preferred category.
             </h3>
             <p className="mt-4 text-sm leading-relaxed text-zinc-400">
@@ -131,7 +131,7 @@ export const FeaturesSection = () => {
               <HistoryIcon className="h-4 w-4" />
               <span className="text-xs font-medium">Speech history</span>
             </div>
-            <h3 className="mt-5 max-w-md font-instrument text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-3xl">
+            <h3 className="mt-5 max-w-md text-2xl leading-tight font-medium tracking-[-0.03em] text-white sm:text-3xl">
               History that forgets on command.
             </h3>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-400">

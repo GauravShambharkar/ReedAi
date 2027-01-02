@@ -19,7 +19,7 @@ export const DownloadSection = () => {
           />
           <div className="relative mx-auto flex max-w-2xl flex-col items-center">
             <ReedAiMark className="h-10 w-[52px]" />
-            <h2 className="mt-6 font-instrument text-3xl leading-[1.08] font-semibold tracking-[-0.035em] text-white sm:text-5xl">
+            <h2 className="mt-6 text-3xl leading-[1.08] font-medium tracking-[-0.035em] text-white sm:text-5xl">
               Give your eyes a rest. Keep your flow.
             </h2>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-base">

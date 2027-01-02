@@ -37,7 +37,7 @@ export const PrivacySection = () => {
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-instrument text-3xl leading-[1.08] font-semibold tracking-[-0.035em] text-white sm:text-5xl">
+          <h2 className="text-3xl leading-[1.08] font-medium tracking-[-0.035em] text-white sm:text-5xl">
             Your words never leave this machine.
           </h2>
           <p className="mt-5 text-sm leading-relaxed text-zinc-400 sm:text-base">

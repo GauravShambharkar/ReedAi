@@ -1,9 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-instrument-sans), var(--font-geist-sans), sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
-  --font-instrument: var(--font-instrument-sans), sans-serif;
 }
 
 :root {
@@ -18,7 +18,7 @@ html {
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: "Plus Jakarta Sans", sans-serif;
   background-color: var(--background);
   color: var(--foreground);
 }

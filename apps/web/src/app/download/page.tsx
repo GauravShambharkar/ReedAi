@@ -90,7 +90,7 @@ export default function DownloadPage() {
 
         <div className="mt-6 flex flex-col justify-between gap-6 border-b border-white/[0.08] pb-10 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-instrument text-4xl font-semibold tracking-[-0.035em] text-white sm:text-5xl">
+            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-white sm:text-5xl">
               Download ReedAi
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
@@ -123,7 +123,7 @@ export default function DownloadPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <h2 className="font-instrument text-2xl font-semibold text-white">
+                  <h2 className="text-2xl font-semibold text-white">
                     {release.version}
                   </h2>
                   <span

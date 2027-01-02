@@ -97,7 +97,7 @@ export const TranslationSection = () => {
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="max-w-2xl">
-          <h2 className="font-instrument text-3xl leading-[1.08] font-semibold tracking-[-0.035em] text-white sm:text-5xl">
+          <h2 className="text-3xl leading-[1.08] font-medium tracking-[-0.035em] text-white sm:text-5xl">
             Translate &amp; speak, offline.
           </h2>
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
@@ -113,7 +113,7 @@ export const TranslationSection = () => {
               <span className="text-xs font-medium text-zinc-400">
                 Offline ONNX translation
               </span>
-              <h3 className="mt-4 font-instrument text-2xl leading-tight font-semibold tracking-[-0.03em] text-white sm:text-3xl">
+              <h3 className="mt-4 text-2xl leading-tight font-medium tracking-[-0.03em] text-white sm:text-3xl">
                 Text popup or direct audio.
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-400">

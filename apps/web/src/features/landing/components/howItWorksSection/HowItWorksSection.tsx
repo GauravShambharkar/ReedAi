@@ -27,7 +27,7 @@ export const HowItWorksSection = () => {
       <div className="mx-auto w-full max-w-6xl">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <h2 className="font-instrument text-3xl leading-[1.08] font-semibold tracking-[-0.035em] text-white sm:text-5xl">
+            <h2 className="text-3xl leading-[1.08] font-medium tracking-[-0.035em] text-white sm:text-5xl">
               One shortcut between reading and listening.
             </h2>
           </div>
@@ -47,7 +47,7 @@ export const HowItWorksSection = () => {
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-[#18181b] font-mono text-[11px] font-medium text-zinc-400 transition-[border-color,background-color,color,transform] duration-200 group-hover:-translate-y-0.5 group-hover:border-blue-300/30 group-hover:bg-blue-500/10 group-hover:text-blue-200">
                 {step.number}
               </span>
-              <h3 className="mt-4 text-base font-semibold tracking-[-0.02em] text-zinc-100 transition-colors duration-200 group-hover:text-white">
+              <h3 className="mt-4 text-base font-medium tracking-[-0.02em] text-zinc-100 transition-colors duration-200 group-hover:text-white">
                 {step.title}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-400 transition-colors duration-200 group-hover:text-zinc-300">

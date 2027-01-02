@@ -72,7 +72,7 @@ const Card = ({
           <span className={`${textColor} mb-4 font-mono text-3xl font-semibold tracking-tight`}>
             {number}
           </span>
-          <h3 className="mb-2 font-instrument text-xl leading-none font-semibold tracking-[-0.02em] text-white">
+          <h3 className="mb-2 text-xl leading-none font-medium tracking-[-0.02em] text-white">
             {title}
           </h3>
           <p className="text-sm/5 tracking-tight text-zinc-400">
