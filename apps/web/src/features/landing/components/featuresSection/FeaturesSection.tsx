@@ -126,7 +126,7 @@ export const FeaturesSection = () => {
 
           <ShortcutDemo />
 
-          <article className="feature-card group relative overflow-hidden rounded-2xl border border-white/[0.08] h-[410px] bg-[#111113]/80 p-6 transition-[border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] md:col-span-7 sm:p-8">
+          <article className="feature-card group h-[431px] relative overflow-hidden rounded-2xl border border-white/[0.08] h-[410px] bg-[#111113]/80 p-6 transition-[border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.14] md:col-span-7 sm:p-8">
             <div className="flex items-center gap-2 text-zinc-400 transition-colors duration-200 group-hover:text-zinc-300">
               <HistoryIcon className="h-4 w-4" />
               <span className="text-xs font-medium">Speech history</span>
